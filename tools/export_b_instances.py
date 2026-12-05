@@ -38,7 +38,7 @@ trees = np.array(trees, np.float32)
 print("trees:", len(trees), "| mean trunk", round(float(trees[:, 3].mean()), 2), "crown h", round(float(trees[:, 4].mean()), 2), "r", round(float(trees[:, 5].mean()), 2))
 # ---- lamp heads (emissive faces of the street lamps)
 lamps = []
-for nm in ("Lampadaires", "Ponts_Equipements"):
+for nm in ("Lampadaires",):
     o = bpy.data.objects.get(nm)
     if not o: continue
     me = o.data; idx = [i for i, m in enumerate(me.materials) if m is not None and m.name == "NIGHT_Lampadaire"]
@@ -55,7 +55,7 @@ bpy.app.driver_namespace["game_trees"] = trees; bpy.app.driver_namespace["game_l
 
 # ---- colliders: thin vertical poles (street lamps, bridge lamps) -> circles [x, z, r, y0, y1] in three coordinates
 cols = []
-for nm in ("Lampadaires", "Ponts_Equipements"):
+for nm in ("Lampadaires",):
     o = bpy.data.objects.get(nm)
     if not o or not len(o.data.vertices): continue
     me = o.data; T = np.array(o.matrix_world.translation); co = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3) + T

@@ -4,7 +4,7 @@
 /** réglages par type de véhicule de livraison : distance des trajets, vitesse de référence (m/s) pour le délai */
 export const DELIVERY = {
   moto:     { label: 'Livraison', minD: 600,  maxD: 2600, speed: 11, crate: { size: [0.46, 0.42, 0.42], pos: [-0.62, 1.02, 0] } },
-  tricycle: { label: 'Transport', minD: 500,  maxD: 2200, speed: 5.5, crate: { size: [0.95, 0.6, 1.0], pos: [-0.45, 0.85, 0] } },
+  tricycle: { label: 'Transport', minD: 500,  maxD: 2200, speed: 5.5, crate: { size: [1.2, 0.6, 1.0], pos: [-0.85, 0.98, 0] } },   // dans la benne du katakatani
   pickup:   { label: 'Chargement', minD: 800, maxD: 3200, speed: 9, crate: { size: [1.3, 0.7, 1.5], pos: [-1.75, 1.22, 0] } },
   truck:    { label: 'Cargaison', minD: 1200, maxD: 3800, speed: 7, crate: null },   // caisson fermé : pas de charge visible
 };

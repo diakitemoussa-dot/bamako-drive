@@ -1,5 +1,5 @@
 // Relais Google Apps Script : le jeu envoie ici (1) le joueur → onglet « Joueurs », (2) ses retours sur le jeu → onglet « Retours ».
-// Joueurs : Nom | ID appareil | Nombre de fois | Première visite | Dernière visite | Appareil
+// Joueurs : Nom | ID appareil | Nombre de fois | Première visite | Dernière visite | Appareil | Temps total (min) | Dernière session (min)
 // Retours : Date | Nom | Note | Catégorie | Message | Véhicule | Lieu | Heure du jeu | Qualité | FPS | Appareil | Écran | Position | Version | Argent (FCFA) | ID appareil
 var FEUILLE = 'Joueurs';
 var FEUILLE_RETOURS = 'Retours';
@@ -11,7 +11,8 @@ function reponse(o) { return ContentService.createTextOutput(JSON.stringify(o)).
 
 function feuille() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(FEUILLE) || ss.insertSheet(FEUILLE);
-  if (sh.getLastRow() === 0) { sh.appendRow(['Nom', 'ID appareil', 'Nombre de fois', 'Première visite', 'Dernière visite', 'Appareil']); sh.setFrozenRows(1); }
+  if (sh.getLastRow() === 0) { sh.appendRow(['Nom', 'ID appareil', 'Nombre de fois', 'Première visite', 'Dernière visite', 'Appareil', 'Temps total (min)', 'Dernière session (min)']); sh.setFrozenRows(1); }
+  else if (sh.getRange(1, 7).getValue() === '') sh.getRange(1, 7, 1, 2).setValues([['Temps total (min)', 'Dernière session (min)']]);   // anciennes feuilles : ajoute les colonnes de durée
   return sh;
 }
 
@@ -49,10 +50,17 @@ function doPost(e) {
       return { known: true, name: String(sh.getRange(row, 1).getValue()), count: count };
     }
     if (action === 'visit') return reponse(row > 0 ? bump() : { known: false });
+    if (action === 'ping') {                                     // temps passé dans le jeu (secondes, max 120 par envoi)
+      if (row < 0) return reponse({ known: false });
+      var min = Math.min(Math.max(Number(b.sec) || 0, 0), 120) / 60;
+      var total = (Number(sh.getRange(row, 7).getValue()) || 0) + min, sess = (b.first ? 0 : (Number(sh.getRange(row, 8).getValue()) || 0)) + min;
+      sh.getRange(row, 7, 1, 2).setValues([[Math.round(total * 100) / 100, Math.round(sess * 100) / 100]]);
+      return reponse({ known: true });
+    }
     if (action === 'register') {
       if (row > 0) return reponse(bump());
       var name = propre(b.name, 40); if (name.length < 2) return reponse({ error: 'nom trop court' });
-      sh.appendRow([name, id, 1, now, now, device]); return reponse({ known: true, name: name, count: 1 });
+      sh.appendRow([name, id, 1, now, now, device, 0, 0]); return reponse({ known: true, name: name, count: 1 });
     }
     return reponse({ error: 'action inconnue' });
   } catch (err) { return reponse({ error: 'indisponible' }); } finally { lock.releaseLock(); }

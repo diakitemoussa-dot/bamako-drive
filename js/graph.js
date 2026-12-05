@@ -4,7 +4,7 @@ const CELL = 24;
 export class Graph {
   async load() {
     const [meta, ptsGz, sig] = await Promise.all([fetch('data/graph.json').then(r => r.json()), fetch('data/graph_pts.bin.gz').then(r => r.arrayBuffer()), fetch('data/signals.json').then(r => r.json())]);
-    this.nodes = meta.nodes; this.signals = sig;
+    this.nodes = meta.nodes; this.signals = [];   // feux tricolores retirés du jeu (data/signals.json n'est plus utilisé) : ni mâts, ni arrêt aux feux
     const raw = gunzipSync(new Uint8Array(ptsGz)); const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength); const n = dv.getUint32(0, true);
     this.pts = new Float32Array(raw.buffer.slice(raw.byteOffset + 4, raw.byteOffset + 4 + n*8)); this.h = new Uint8Array(raw.buffer.slice(raw.byteOffset + 4 + n*8, raw.byteOffset + 4 + n*9));
     this.edges = meta.edges.map(m => ({ id: m[0], from: m[1], to: m[2], len: m[3], limit: m[4], lane: m[5], nl: m[6], par: m[7], rank: m[8], level: m[9], bridge: m[10], road: m[11], dir: m[12], off: m[13], n: m[14] }));

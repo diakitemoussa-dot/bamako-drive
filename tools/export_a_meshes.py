@@ -1,7 +1,7 @@
 import bpy, numpy as np, math, json, collections
 # ---- tile grid (three.js coordinates: x = Blender x, y = Blender z, z = -Blender y) ----
 TILE = 250.0; TX0 = -2400.0; TZ0 = -2800.0; NX = 20; NZ = 22; QS = 0.02
-CLS = {"Bamako_Mur_Banco": 1, "Cite_Mur": 1, "CHU_Mur": 1, "Bamako_Asphalte": 2, "Bamako_Route_Marquee": 2, "Bamako_Eau": 3, "NIGHT_Lampadaire": 4, "NIGHT_Balise": 7, "Bamako_Bordure_RB": 6}
+CLS = {"Bamako_Mur_Banco": 1, "Cite_Mur": 1, "CHU_Mur": 1, "Bamako_Asphalte": 2, "Bamako_Route_Marquee": 2, "Bamako_Eau": 3, "NIGHT_Lampadaire": 4, "NIGHT_Balise": 7, "Bamako_Bordure_RB": 6, "Material.003": 9, "Material.004": 9}   # 9 = petits blocs rouge/blanc des terre-pleins (Bordures_Milieu) : couleur de sommet telle quelle
 CONST = {"Bamako_Terre": (0.64, 0.38, 0.22), "Bamako_Vegetation": (0.2, 0.36, 0.1), "Bamako_Talus": (0.6, 0.4, 0.25), "Bamako_Piste": (0.5, 0.37, 0.24), "Bamako_Terreplein": (0.74, 0.62, 0.6),
          "Bamako_Bordure": (0.78, 0.77, 0.73), "Lm_Globe": (0.1, 0.46, 0.52), "Mon_Pierre": (0.78, 0.7, 0.58), "Mem_Mur": (0.87, 0.81, 0.68), "Musee_Pierre": (0.58, 0.4, 0.33),
          "Bamako_Asphalte": (0.075, 0.075, 0.085), "Bamako_Route_Marquee": (0.09, 0.09, 0.1), "Bamako_Eau": (0.22, 0.2, 0.14), "Marche_Rose": (0.84, 0.67, 0.6), "CHU_Mur": (0.82, 0.63, 0.55),
@@ -10,8 +10,9 @@ TREE_PREF = ("Arbres_", "Foret_", "CICB_Arbres", "Memorial_Palmiers")
 def is_skipped(o):
     n = o.name
     if o.type != 'MESH' or o.hide_viewport or o.hide_get() or not len(o.data.polygons): return True
-    if n.startswith(("V0", "P0", "TL_", "Terrain_envelope")) or n.endswith(("_ax", "_leg")): return True
+    if n.startswith(("V0", "P0", "TL_", "Terrain_envelope")) or n.endswith(("_ax", "_leg")) or n == "Cube" or n.startswith("Cube."): return True
     if any(c.name == "Trafic_Anime" for c in o.users_collection): return True
+    if n == "Ponts_Equipements": return True   # poteaux / lampadaires de détail sur les ponts et échangeurs : retirés du jeu (restent dans Blender)
     return n.startswith(TREE_PREF)
 LANDMARKS = set(open("C:/Users/Kabakoo Apprenant.e/Documents/bamako_game/tools/export_g_landmarks.py", encoding="utf-8").read().split("LANDMARKS = [")[1].split("]")[0].replace('"', "").replace("\n", "").replace(" ", "").split(","))
 def linked_color(n, depth=0):
@@ -81,6 +82,8 @@ for o in bpy.data.objects:
         if len(sel) == 0: continue
         if m.name not in matcache: matcache[m.name] = mat_table(m)
         cls, lut, const = matcache[m.name]
+        if cls in (6, 9) and o.name not in ("Bordures_RB", "Bordures_Milieu"): cls, lut, const = 0, None, (0.20, 0.195, 0.18)   # rouge/blanc uniquement sur Bordures_RB et Bordures_Milieu : ailleurs, pierre grise
+        if cls == 0 and o.name in ("Ponts", "Echangeurs", "Ponts_Rampes"): cls = 12   # ponts / échangeurs : classe 12 = couleur du modèle telle quelle (aucun effet ajouté par le shader du jeu)
         if cls == 0 and o.name in LANDMARKS: continue          # monument texturé : exporté par export_g_landmarks.py (data/landmarks.glb)
         P = co[tv[sel]]                                                  # (n,3,3) blender xyz
         T = np.stack([P[..., 0], P[..., 2], -P[..., 1]], axis=-1)        # -> three xyz (y up)
@@ -90,6 +93,19 @@ for o in bpy.data.objects:
         else: base = np.tile(np.array(const, np.float32), (len(sel), 1))
         jit = 1.0 + (rng.random((len(sel), 1)).astype(np.float32) - 0.5)*(0.16 if cls in (0, 2) else 0.07)
         col = np.clip(srgb(np.clip(base*jit, 0, 1)), 0, 1)
+        vcol = None
+        if cls == 2:   # chaussée : les 3 canaux couleur (inutilisés par le shader goudron) portent les traits blancs : R = écart latéral d, G = phase le long de la route, B = style (0 = aucun trait)
+            vcol = np.zeros((len(sel), 3, 3), np.float32)
+            if "rd" in me.attributes and "rk" in me.attributes and m.name == "Bamako_Asphalte":
+                rdA = np.empty(nv*3, np.float32); me.attributes["rd"].data.foreach_get("vector", rdA); rdA = rdA.reshape(-1, 3)
+                rkA = np.empty(nv*3, np.float32); me.attributes["rk"].data.foreach_get("vector", rkA); rkA = rkA.reshape(-1, 3)
+                tri = tv[sel]; dA, wA, sA = rdA[tri][..., 0], rdA[tri][..., 1], rdA[tri][..., 2]; onA, moA = rkA[tri][..., 0], rkA[tri][..., 1]
+                okt = (onA > 0).all(1) & (moA == moA[:, :1]).all(1) & (np.ptp(wA, 1) < 1e-3) & (np.ptp(sA, 1) < 45.0)
+                ph = sA - 9.0*np.floor(sA.min(1, keepdims=True)/9.0)
+                code = 1 + (moA[:, 0] - 1)*40 + np.clip(np.round((wA[:, 0] - 2.8)/0.1), 0, 39)
+                vcol[..., 0] = np.clip((dA + 8.0)/16.0, 0, 1); vcol[..., 1] = np.clip(ph/54.0, 0, 1); vcol[..., 2] = (code*3.0/255.0)[:, None]
+                vcol[~okt, :, 0] = 0.5; vcol[~okt, :, 1] = 0.0; vcol[~okt, :, 2] = 0.0
+                stats["traits_tri"] += int(okt.sum())
         cen = T.mean(1); ix = np.floor((cen[:, 0] - TX0)/TILE).astype(np.int32); iz = np.floor((cen[:, 2] - TZ0)/TILE).astype(np.int32)
         ok = (ix >= 0) & (ix < NX) & (iz >= 0) & (iz < NZ)
         key = ix*100 + iz
@@ -100,7 +116,7 @@ for o in bpy.data.objects:
                 if uv is not None: v = tuv[sel][s2]; v = v - np.floor(v.min(1, keepdims=True)/3.0)*3.0; d["kv"].append(v.astype(np.float32))
                 else: d["kv"].append(np.zeros((len(s2), 3), np.float32))
             else:
-                a = np.full((len(s2), 3, 1), cls/255.0, np.float32); d["pos"].append(T[s2]); d["col"].append(np.concatenate([np.repeat(col[s2][:, None, :], 3, axis=1), a], axis=2))
+                a = np.full((len(s2), 3, 1), cls/255.0, np.float32); d["pos"].append(T[s2]); d["col"].append(np.concatenate([vcol[s2] if vcol is not None else np.repeat(col[s2][:, None, :], 3, axis=1), a], axis=2))
         stats[o.name.rsplit("_", 2)[0] if o.name[-1].isdigit() else o.name] += int(ok.sum())
 bpy.app.driver_namespace["game_tiles"] = tiles
 tot = sum(sum(len(a) for a in d["pos"]) + sum(len(a) for a in d["kpos"]) for d in tiles.values())

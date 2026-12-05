@@ -6,7 +6,7 @@ import bpy, bmesh, os
 GAME = "C:/Users/Kabakoo Apprenant.e/Documents/bamako_game/"
 TEX = GAME + "data/landmarks/"; os.makedirs(TEX, exist_ok=True)
 LANDMARKS = ["Amitie_Hotel", "Assemblee_Nationale", "Azalai_Hotel", "BDM_Siege", "CHU_Gabriel_Toure", "CICB", "CICB_Fontaine", "CICB_Hall",
-             "Cite_Administrative", "Gare_Bamako", "Libya_Hotel", "LM_Bibliotheque_Nationale", "LM_Cathedrale", "LM_Grand_Marche", "LM_Grande_Mosquee",
+             "Cite_Aile_01", "Cite_Aile_02", "Cite_Aile_03", "Cite_Aile_04", "Cite_Aile_05", "Cite_Aile_06", "Cite_Aile_07", "Cite_Aile_08", "Cite_Aile_09", "Cite_Aile_10", "Cite_Aile_11", "Cite_Aile_12", "Gare_Bamako", "Libya_Hotel", "LM_Bibliotheque_Nationale", "LM_Cathedrale", "LM_Grand_Marche", "LM_Grande_Mosquee",
              "LM_Monument_Paix", "LM_Palais_Culture", "LM_Stade_Modibo_Keita", "Memorial_Keita", "Monument_Ilot", "Musee_National", "Radisson_Hotel",
              "Ecobank_Siege", "Tour_BCEAO_Reel", "Monument_Independance"]
 ns = {}; exec(open(GAME + "tools/export_a_meshes.py", encoding="utf-8").read().split("tiles = collections.defaultdict")[0], ns)

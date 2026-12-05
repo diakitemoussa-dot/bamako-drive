@@ -6,7 +6,7 @@ const KEY = 'bd_player', SESSION = 'bd_counted';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 const device = () => { const u = navigator.userAgent; return (/iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Autre') + ' · ' + (matchMedia('(pointer:coarse)').matches ? 'tactile' : 'souris'); };
-const call = (path, body) => fetch(PLAYERS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, action: path.slice(1), device: device() }) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { if (j.error) throw new Error(j.error); return j; });   // text/plain : requête « simple », sans pré-vérification CORS (Google Apps Script)
+const call = (path, body) => fetch(PLAYERS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: path === '/ping', body: JSON.stringify({ ...body, action: path.slice(1), device: device() }) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { if (j.error) throw new Error(j.error); return j; });   // text/plain : requête « simple », sans pré-vérification CORS (Google Apps Script)
 
 /** envoi d'un message au tableur (feedback…) : même script que le comptage des joueurs */
 export const sendToSheet = (path, body) => PLAYERS_API ? call(path, body) : Promise.reject(new Error('désactivé'));
@@ -17,6 +17,7 @@ export function getPlayer() { let p = store.get(); if (!p || !p.id) { p = { id: 
 export async function startPlayers() {
   if (!PLAYERS_API) return;
   let p = store.get(); if (!p || !p.id) { p = { id: uuid(), name: '', sent: false }; store.set(p); }
+  startPing(p.id);                                                 // mesure du temps de jeu (indépendante du comptage)
   let counted = false; try { counted = sessionStorage.getItem(SESSION) === '1'; } catch {}
   try {
     if (p.name && p.sent) {                                       // joueur déjà inscrit : +1 (sauf rechargement dans la même session)
@@ -38,4 +39,17 @@ function askName(prefill) {
     document.body.appendChild(el); const inp = el.querySelector('input'); inp.value = prefill || ''; setTimeout(() => inp.focus(), 100);
     el.querySelector('form').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (v.length < 2) { inp.focus(); return; } el.remove(); res(v); };
   });
+}
+
+/** temps de jeu : toutes les 30 s (et quand l'onglet passe en arrière-plan) envoie les secondes passées à l'écran. Rien n'est compté si l'onglet est caché. */
+let pinging = false;
+function startPing(id) {
+  if (pinging) return; pinging = true;
+  let acc = 0, last = Date.now(), vis = document.visibilityState === 'visible', first = true;
+  const flush = () => {
+    const now = Date.now(); if (vis) acc += now - last; last = now; vis = document.visibilityState === 'visible';
+    const s = Math.round(acc / 1000); if (s < 1) return; acc = 0;
+    call('/ping', { id, sec: s, first }).then(() => { first = false; }).catch(() => { acc += s * 1000; });
+  };
+  setInterval(flush, 30000); document.addEventListener('visibilitychange', flush); addEventListener('pagehide', flush);
 }

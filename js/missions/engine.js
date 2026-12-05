@@ -18,6 +18,7 @@ const KIND = {
   taxi: { mode: 'taxi', door: {} }, sedan: { mode: 'taxi', door: {}, vip: true }, suv: { mode: 'taxi', door: { hz: 0.95, len: 1.1, py: 0.9, gy: 1.35, gh: 0.38 }, vip: true },
   sotrama: { mode: 'sotrama', door: DOOR_CFG }, moto: { mode: 'delivery' }, tricycle: { mode: 'delivery' }, pickup: { mode: 'delivery' }, truck: { mode: 'delivery' },
 };
+const SHOUT = { taxi: 'TAXI TAXI !' };
 const PICK_LABEL = { taxi: 'Client', sotrama: 'Arrêt', delivery: 'Chargement' };
 
 export class Missions {
@@ -27,14 +28,29 @@ export class Missions {
     this.ringGeo = new THREE.RingGeometry(RING_R - 0.9, RING_R, 56).rotateX(-Math.PI/2); this.discGeo = new THREE.CircleGeometry(RING_R - 0.9, 40).rotateX(-Math.PI/2); this.beamGeo = new THREE.CylinderGeometry(RING_R, RING_R, 26, 32, 1, true).translate(0, 13, 0);
     const m = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false });
     this.mats = { ring: m(GOLD, 0.95), disc: m(GOLD, 0.28), beam: m(GOLD, 0.12), ringW: m(CREAM, 0.95), discW: m(CREAM, 0.28), beamW: m(CREAM, 0.12) };
-    this.destRing = null; this.firstHint = true;
+    this.destRing = null; this.firstHint = true; this.shouts = []; this._v = new THREE.Vector3();
+  }
+  // ---------- cri du client : « TAXI TAXI ! » en bulle dessin animé au-dessus de sa tête quand le joueur s'approche ----------
+  _shout(q, d) {
+    const el = document.createElement('div'); el.className = 'toonShout'; el.innerHTML = '<span>' + [...SHOUT[this.mode]].map((ch, k) => ch === ' ' ? '<em class="sp"></em>' : '<em style="--k:' + k + '">' + ch + '</em>').join('') + '</span>' + [-22, 0, 22].map(a => '<u class="l" style="--a:' + a + 'deg"></u><u class="r" style="--a:' + (-a) + 'deg"></u>').join(''); document.body.appendChild(el);
+    this.shouts.push({ el, q, t: 0 }); q.shoutT = 4.2;
+  }
+  _updateShouts(dt) {
+    const cam = this.camera, v = this._v, W = innerWidth, H = innerHeight, menuOpen = !document.getElementById('menu').classList.contains('hidden');
+    for (let i = this.shouts.length - 1; i >= 0; i--) { const s = this.shouts[i]; s.t += dt;
+      if (s.t > 1.9 || !this.pickups.includes(s.q) || !cam || !this.player) { s.el.remove(); this.shouts.splice(i, 1); continue; }
+      const q = s.q, d = Math.hypot(q.x - this.player.x, q.z - this.player.z); v.set(q.cx, q.y + 2.3 + s.t*0.18, q.cz).project(cam);
+      const vis = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15 && !menuOpen;
+      s.el.style.display = vis ? '' : 'none'; if (!vis) continue;
+      s.el.style.left = ((v.x*0.5 + 0.5)*W) + 'px'; s.el.style.top = ((-v.y*0.5 + 0.5)*H) + 'px'; s.el.style.fontSize = Math.max(16, Math.min(44, 18 + 800/Math.max(d, 25))) + 'px'; s.el.style.opacity = s.t > 1.5 ? String(Math.max(0, (1.9 - s.t)/0.4)) : '1';
+    }
   }
   get vip() { return !!(KIND[this.kind] && KIND[this.kind].vip); }
   get mode() { return KIND[this.kind] && KIND[this.kind].mode; }
 
   /** à appeler quand le joueur (re)démarre : réinitialise tout ; actif pour les véhicules de travail */
   attach(player, kind) {
-    this.clear(); this.player = player; this.kind = kind; const K = KIND[kind]; this.enabled = !!K; this.ui.hideAll(); if (!K) { this.ui.cashEl.classList.remove('on'); return; }
+    this.clear(); for (const s of this.shouts) s.el.remove(); this.shouts.length = 0; this.player = player; this.kind = kind; const K = KIND[kind]; this.enabled = !!K; this.ui.hideAll(); if (!K) { this.ui.cashEl.classList.remove('on'); return; }
     this.ui.setCash(this.ui.cash); this.spawnT = 2.5; this.firstHint = true;
     if (K.door) this.door = new Door(player.car, K.door);
     const cr = DELIVERY[kind] && DELIVERY[kind].crate; if (cr) { this.cargo = new Crate(cr.size); this.cargo.root.position.set(cr.pos[0], cr.pos[1] - cr.size[1]/2, cr.pos[2]); this.cargo.root.visible = false; player.car.parts.add(this.cargo.root); }
@@ -80,7 +96,7 @@ export class Missions {
   /** inp : entrées du joueur (modifiées si le véhicule doit être immobilisé) ; ex : { kmh, limit } */
   update(dt, inp, ex) {
     if (!this.enabled || !this.player) return; this.time += dt; const p = this.player;
-    if (this.door) this.door.update(dt);
+    if (this.door) this.door.update(dt); this._updateShouts(dt);
     const pulse = 0.75 + 0.25*Math.sin(this.time*3.2), M = this.mats;
     M.ring.opacity = M.ringW.opacity = 0.6 + 0.35*pulse; M.disc.opacity = M.discW.opacity = 0.14 + 0.16*pulse; M.beam.opacity = M.beamW.opacity = 0.07 + 0.07*pulse;
     if (this.ride) {
@@ -96,6 +112,7 @@ export class Missions {
       const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 620) { this._dropPickup(q); this.pickups.splice(this.pickups.indexOf(q), 1); continue; }
       const y = this.world.ground(q.x, q.z, null); if (y !== null) { q.ring.position.y = y + 0.08; for (const it of q.items) it.root.position.y = y; }
       for (const it of q.items) if (it.animate) it.animate(dt, false, true); if (d < nd) { nd = d; near = q; }
+      if (this.mode === 'taxi') { q.shoutT = (q.shoutT || 0) - dt; if (d < 75 && d > RING_R + 1 && q.shoutT <= 0) this._shout(q, d); }
       if (d < RING_R && Math.abs(p.speed) < STOP_V && p.onRoad !== false) { this._startRide(q); return; }
     }
     if (near) { let rel = Math.atan2(near.z - p.z, near.x - p.x) - p.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));

@@ -45,7 +45,7 @@ def f_deck(ix, iz, y):
     if low.any(): h0[ix[low], iz[low]] = np.maximum(h0[ix[low], iz[low]], y[low])
     hi = y > terr[ix, iz] + 0.6                      # ramps are in BOTH layers so the car never loses its deck on the way up
     if hi.any(): h1[ix[hi], iz[hi]] = np.maximum(h1[ix[hi], iz[hi]], y[hi])
-for nm in ("Routes", "Terre_pleins", "Ponts", "Ponts_Rampes", "Ronds_Points"):
+for nm in ("Routes", "Terre_pleins", "Ponts", "Ponts_Rampes", "Ronds_Points", "Echangeurs"):
     o = bpy.data.objects.get(nm)
     if o:
         T = tris_of(o)
@@ -59,7 +59,7 @@ def terr_at(ix, iz): return terr[np.minimum((ix*GS/GH + 0.5).astype(np.int32), H
 def f_solid(ix, iz, y):
     m = y - terr_at(ix, iz) > 2.2
     if m.any(): solid[ix[m], iz[m]] = True
-NOTSOLID = {"Icosphere", "Ponts_Marquages", "Terrain", "Routes", "Marquages", "Bordures_RB", "Terre_pleins", "Parcs", "Ponts", "Ponts_Rampes", "Echangeurs", "Ronds_Points", "Lampadaires", "Ponts_Equipements", "Feux_Structure", "Passages_Pietons", "Panneaux",
+NOTSOLID = {"Icosphere", "Ponts_Marquages", "Terrain", "Routes", "Marquages", "Bordures_RB", "Terre_pleins", "Terre_pleins.001", "Bordures_Milieu", "Parcs", "Ponts", "Ponts_Rampes", "Echangeurs", "Ronds_Points", "Lampadaires", "Ponts_Equipements", "Feux_Structure", "Passages_Pietons", "Panneaux",
             "Fleuve_Niger", "Fleuve_Berges", "Cite_Jardins", "Memorial_Jardins", "Cite_Cloture_Trait", "Batiments_Remplissage_dummy"}
 nb = 0
 for o in bpy.data.objects:
