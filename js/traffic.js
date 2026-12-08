@@ -49,11 +49,14 @@ export class Traffic {
   // ---------- node access ----------
   ns(node) { let s = this.nodeState.get(node); if (!s) this.nodeState.set(node, s = { act: new Map() }); return s; }
   canEnter(ag, A, conn, B) {
-    const sgn = this.edgeSig.get(A.edge), st = this.ns(A.node); if (!this.ruleClear(ag, A)) return false;   // STOP / cédez le passage
+    const sgn = this.edgeSig.get(A.edge), st = this.ns(A.node), imp = (ag.wE || 0) > 6; if (!imp && !this.ruleClear(ag, A)) return false;
+    { const wq = st.wq, fresh = wq && this.t - wq.t < 0.6 && wq.ag !== ag && wq.ag.piece === wq.P;   // un véhicule qui attend depuis longtemps a réservé son passage : les arrivants en conflit le laissent passer
+      if (fresh && conn.key !== wq.k && (ag.wE || 0) <= wq.w && this.conflict(conn, this.pieces.get(wq.k))) return false;
+      if (imp && (!fresh || ag.wE > wq.w) && B.agents.every(o => o.s >= B.a + 3.5 + ag.len)) st.wq = { ag, P: A, k: conn.key, t: this.t, w: ag.wE }; }   // STOP / cédez le passage ; après 6 s d'attente le véhicule force le passage (comme à Bamako), sans ignorer les véhicules déjà dans le carrefour
     if (sgn) { const ls = this.sigState(sgn[0], sgn[1]); if (ls === 'R') return false; if (ls === 'A' && (A.b - ag.s) > ag.v*ag.v/7 + 1) return false; }
     for (const [k, rec] of st.act) { if (rec.n <= 0 || k === conn.key || rec.from === A.edge) continue; if (this.t - rec.t < 7 && this.conflict(conn, this.pieces.get(k))) return false; }
     for (const o of B.agents) if (o.s < B.a + 3.5 + ag.len) return false;
-    if (!sgn) for (const ei of this.g.inn.get(A.node) || []) { if (ei === A.edge) continue; if (this.g.edges[ei].rank > A.rank) { const Q = this.pieces.get('e' + ei); if (Q) for (const o of Q.agents) if (Q.b - o.s < 24 && o.v > 1.2) return false; } }
+    if (!sgn && !imp) for (const ei of this.g.inn.get(A.node) || []) { if (ei === A.edge) continue; if (this.g.edges[ei].rank > A.rank) { const Q = this.pieces.get('e' + ei); if (Q) for (const o of Q.agents) if (Q.b - o.s < 24 && o.v > 1.2) return false; } }
     return true;
   }
   acquire(ag, A, conn) { const st = this.ns(A.node); let r = st.act.get(conn.key); if (!r) st.act.set(conn.key, r = { n: 0, t: 0, from: A.edge }); r.n++; r.t = this.t; ag.hold = [A.node, conn.key]; }
@@ -121,7 +124,7 @@ export class Traffic {
             const gp = fwd - ag.len*0.5 - o.len*0.5; if (gap === null || gp < gap) { gap = gp; vl = Math.max(0, o.v); } } }
       }
       const pa = pl ? this.playerAhead(ag) : null; if (pa && (gap === null || pa[0] < gap)) { gap = pa[0]; vl = pa[1]; }
-      if (P.edge !== null && ag.next.length >= 2) { const dist = P.b - ag.s, stopd = ag.v*ag.v/(2*ag.b) + 6; if (dist < stopd && !this.canEnter(ag, P, ag.next[0], ag.next[1])) { const g2 = dist - 1.5 - ag.len*0.5; if (gap === null || g2 < gap) { gap = g2; vl = 0; } } }
+      if (P.edge !== null && ag.next.length >= 2) { const dist = P.b - ag.s, stopd = ag.v*ag.v/(2*ag.b) + 6; if (dist < stopd && !this.canEnter(ag, P, ag.next[0], ag.next[1])) { const g2 = dist - 1.5 - ag.len*0.5; if (gap === null || g2 < gap) { gap = g2; vl = 0; } if (ag.v < 1) ag.wE = (ag.wE || 0) + dt; } else ag.wE = 0; } else ag.wE = 0;
       { const rg = this.ruleGate(ag, P, dt); if (rg) { if (rg.gap !== null && (gap === null || rg.gap < gap)) { gap = rg.gap; vl = 0; } if (rg.vcap !== null) vlim = Math.min(vlim, rg.vcap); } }   // STOP / cédez le passage
       { const pg = this.pedAhead(ag); if (pg !== null && (gap === null || pg < gap)) { gap = Math.max(pg, 0.05); vl = 0; } }   // piéton devant
       const v = ag.v, aFree = ag.a*(1 - Math.pow(v/Math.max(vlim, 0.5), 4)); let a = aFree;
@@ -169,8 +172,13 @@ export class Traffic {
       { const pv = ag._pv ?? ag.v, brk = ag.v < 0.8 || pv - ag.v > 0.04; ag._pv = ag.v;
         if (dt > 0 && ag.kind !== 'moto') { const acc = Math.max(-12, Math.min(6, (ag.v - pv)/dt)), tp = Math.max(-1.3, Math.min(1, acc/9))*0.05*(ag.kind === 'truck' || ag.kind === 'sotrama' ? 1.3 : 1), h = Math.min(dt, 1/30);   // amortisseurs : plongée au freinage, rebond à l'arrêt
           for (let t = 0; t < dt - 1e-6; t += h) { const hh = Math.min(h, dt - t); ag.spv = (ag.spv || 0) + (((tp - (ag.sp || 0))*68) - (ag.spv || 0)*7)*hh; ag.sp = Math.max(-0.12, Math.min(0.12, (ag.sp || 0) + ag.spv*hh)); } } ag._br = (ag._br || 0) + ((brk ? 1 : 0) - (ag._br || 0))*Math.min(1, dt*10); }
-      const gy = this.world.ground(ag.x, ag.z, ag.y ?? this.player.y); if (gy === null) { if (far) I.pn--; else I.n--; continue; } if (ag.y === null || Math.abs(gy - ag.y) > 8) ag.y = gy; else { const mv = ag._px === undefined ? 0 : Math.hypot(ag.x - ag._px, ag.z - ag._pz), lim = 0.35*mv + 0.04, d = (gy - ag.y)*Math.min(1, dt*14); ag.y += Math.max(-lim, Math.min(lim, d)); ag.y = Math.min(gy + 0.25, Math.max(gy - 0.10, ag.y)); }   /* jamais enfoncée de plus de 10 cm dans la route */ ag._px = ag.x; ag._pz = ag.z;   // ramps: climb at a realistic grade, never jump
-      const L = ag.K.wb ? ag.K.wb/2 : 0.9, f = [Math.cos(ag.ang), Math.sin(ag.ang)]; const gf = this.world.ground(ag.x + f[0]*L, ag.z + f[1]*L, ag.y), gb = this.world.ground(ag.x - f[0]*L, ag.z - f[1]*L, ag.y); const pitch = (gf !== null && gb !== null && Math.abs(gf - gb) < 2) ? Math.max(-0.35, Math.min(0.35, Math.atan2(gf - gb, 2*L))) : 0; ag.pitch += (pitch - ag.pitch)*Math.min(1, dt*8);
+      // une voiture qui roule sur une route au sol (niveau 0, pas un pont) ne monte JAMAIS sur un tablier : elle passe dessous (réf. de hauteur nulle = on ignore les tabliers)
+      const pc = ag.piece; if (pc._l0 === undefined) { const ids = pc.edge !== null && pc.edge !== undefined ? [pc.edge] : (pc.conn || []); pc._l0 = ids.length > 0 && ids.every(i => { const ed = this.g.edges[i]; return ed && ed.level === 0 && !ed.bridge; }); }
+      let yr = null; if (!pc._l0) { const dk = this.world.deckAt(ag.x, ag.z, 0, 1e9); yr = dk !== null ? dk : (ag.y ?? this.player.y); }   // sur un pont / une rampe : on colle au tablier (et non à la hauteur du joueur, sinon une voiture née sous le pont y reste)
+      let gy = this.world.ground(ag.x, ag.z, yr); if (gy === null) { if (far) I.pn--; else I.n--; continue; }
+      if (ag.kind !== 'moto' && !far) { const hx = -Math.sin(ag.ang)*0.85, hz = Math.cos(ag.ang)*0.85, c = gy + 0.06, a1 = this.world.ground(ag.x + hx, ag.z + hz, yr), a2 = this.world.ground(ag.x - hx, ag.z - hz, yr);   // roues de gauche / droite : la caisse repose sur la plus haute (jamais une roue enfoncée dans la chaussée), sans monter sur un trottoir (+6 cm max)
+        if (a1 !== null && a1 > gy) gy = Math.max(gy, Math.min(a1, c)); if (a2 !== null && a2 > gy) gy = Math.max(gy, Math.min(a2, c)); } if (ag.y === null || Math.abs(gy - ag.y) > 8) ag.y = gy; else { const mv = ag._px === undefined ? 0 : Math.hypot(ag.x - ag._px, ag.z - ag._pz), lim = 0.35*mv + 0.04, d = (gy - ag.y)*Math.min(1, dt*14); ag.y += d > 0 ? Math.min(Math.max(d, 0), Math.max(lim, 0.05)) : Math.max(-lim, d); ag.y = Math.min(gy + 0.25, Math.max(gy - 0.02, ag.y)); }   /* jamais enfoncée de plus de 2 cm dans la route */ ag._px = ag.x; ag._pz = ag.z;   // ramps: climb at a realistic grade, never jump
+      const L = ag.K.wb ? ag.K.wb/2 : 0.9, f = [Math.cos(ag.ang), Math.sin(ag.ang)]; const gf = this.world.ground(ag.x + f[0]*L, ag.z + f[1]*L, pc._l0 ? null : ag.y), gb = this.world.ground(ag.x - f[0]*L, ag.z - f[1]*L, pc._l0 ? null : ag.y); const pitch = (gf !== null && gb !== null && Math.abs(gf - gb) < 2) ? Math.max(-0.35, Math.min(0.35, Math.atan2(gf - gb, 2*L))) : 0; ag.pitch += (pitch - ag.pitch)*Math.min(1, dt*8);
       const kap = (ag.piece.ang[Math.min(ag.i + 1, ag.piece.n - 1)] - ag.piece.ang[Math.max(ag.i - 1, 0)])/Math.max(ag.piece.cum[Math.min(ag.i + 1, ag.piece.n - 1)] - ag.piece.cum[Math.max(ag.i - 1, 0)], 1e-3);
       const st = ag.K.wb ? Math.max(-0.55, Math.min(0.55, Math.atan(ag.K.wb*kap))) : 0; ag.steer += (st - ag.steer)*Math.min(1, dt*8); const rl = ag.kind === 'moto' ? -Math.atan(ag.v*ag.v*kap/9.81)*0.85 : -Math.atan(ag.v*ag.v*kap/9.81)*0.1; ag.roll += (Math.max(-0.55, Math.min(0.55, rl)) - ag.roll)*Math.min(1, dt*6);
       this.E.set(ag.roll, -ag.ang, ag.pitch); this.Q.setFromEuler(this.E); this.V.set(ag.x, ag.y + 0.02, ag.z); this.M4.compose(this.V, this.Q, this.S1);

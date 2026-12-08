@@ -23,6 +23,11 @@ export const shared = { uWin: { value: 1 }, uNight: { value: 0 }, uDusk: { value
 // hasard sans sinus (Dave Hoskins) : reste stable avec les grandes coordonnées de la ville (le sinus devient du bruit de pixels)
 const HWS = `
 float hws(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec3 hws3(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+// distance au bord de cellule (Voronoï 3D, comme le matériau Bamako_Talus de Blender : galets)
+float vorEdge3(vec3 p){ vec3 ip = floor(p), fp = fract(p); float f1 = 9.0, f2 = 9.0;
+  for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec3 g = vec3(float(i), float(j), float(k)); vec3 r = g + hws3(ip + g) - fp; float d = dot(r, r); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+  return 0.5 * (sqrt(f2) - sqrt(f1)); }
 float vnw(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hws(i), hws(i + vec2(1.0, 0.0)), f.x), mix(hws(i + vec2(0.0, 1.0)), hws(i + vec2(1.0, 1.0)), f.x), f.y); }`;
 
 // ---------- goudron, trottoirs : méthode du jeu New York (mrdoob/slop-newyork, tsl-materials.js : createRoadSurfaceMaterial,
@@ -309,6 +314,34 @@ export function makeCityMaterial() {
           vec3 col = stone;   // plus de rouge/blanc ici (flanc de terrain) : pierre grise
           col *= 1.0 - 0.42 * (1.0 - smoothstep(0.006, 0.006 + fw, abs(fract(u + 0.5) - 0.5)));
           diffuseColor.rgb = col * 0.85;   // face verticale : un peu plus sombre que le dessus
+        } else if (cls == 12.0) {
+          // ponts / échangeurs / talus (classe 12 = couleur du modèle) : béton coffré sur les faces droites (joints de banches, coulures),
+          // talus revêtus de moellons à joints décalés, nuances de teinte et grain fin atténués au loin
+          float dist = length(cameraPosition - vWPos), detail = 1.0 - smoothstep(25.0, 220.0, dist);
+          vec3 base = diffuseColor.rgb; float tone = vnw(vWPos.xz * 0.35 + vWPos.y * 0.2);
+          vec3 col = base * (0.86 + 0.28 * tone);
+          float grain = (vnw(vWPos.xz * 9.0 + vWPos.y * 7.0) - 0.5) * 0.16;
+          col *= 1.0 + grain * detail;
+          float ay = abs(wn.y);
+          if (ay < 0.45) {
+            float ax = abs(wn.x) > abs(wn.z) ? vWPos.z : vWPos.x;
+            vec2 pn = vec2(ax / 2.5, vWPos.y / 1.25); vec2 fp = fwidth(pn) + 1e-4;
+            vec2 jd = abs(fract(pn + 0.5) - 0.5);
+            float joint = (1.0 - smoothstep(0.012, 0.012 + fp.x, jd.x)) + (1.0 - smoothstep(0.012, 0.012 + fp.y, jd.y)); joint = min(joint, 1.0);
+            float panel = hws(floor(pn + 0.5) + 7.7);
+            col *= 1.0 - 0.28 * joint * detail;
+            col *= 0.93 + 0.14 * panel;
+            float streak = smoothstep(0.55, 0.85, vnw(vec2(ax * 1.7, vWPos.y * 0.08)));   // coulures verticales sombres
+            col *= 1.0 - 0.22 * streak * (0.4 + 0.6 * detail) * smoothstep(0.0, 6.0, 12.0 - vWPos.y);
+          } else if (ay < 0.97 && base.r - base.b > 0.1) {
+            // talus : galets (même motif que Bamako_Talus dans Blender : Voronoï distance-au-bord, échelle 1.2 x 2.4 x 1.2 en coordonnées objet Blender)
+            vec3 bp = vec3(vWPos.x * 1.2, -vWPos.z * 2.4, vWPos.y * 1.2);
+            float ed = detail > 0.02 ? vorEdge3(bp) : 0.1;
+            float rm = smoothstep(0.0, 0.2, ed);
+            col = base * mix(vec3(0.52, 0.44, 0.37), vec3(1.0), rm) * 1.12;
+            col *= 0.9 + 0.2 * hws(floor(bp.xy * 1.7) + floor(bp.z));
+          }
+          diffuseColor.rgb = col;
         } else if (cls == 0.0 && wn.y > 0.85) {
           // trottoir le long des routes goudronnées (distance au goudron : uSwTex) ; pas sur l'herbe ; bord de terre-plein : bordure peinte ; contre le goudron (< 80 cm) : caniveau en béton
           float dist = length(cameraPosition - vWPos);

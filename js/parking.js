@@ -72,7 +72,7 @@ export class Parking {
       if (!ok) continue; s.x += ox; s.z += oz;
       const gy = this.world.ground(s.x, s.z, null); if (gy === null) continue;
       const pal = BODY_COLORS[kind] || K.colors, col = pal[Math.floor(s.r3 * pal.length) % pal.length];
-      const car = new CarMesh(this.models, kind, col); car.setPose(s.x, gy, s.z, s.yaw, 0, 0); car.setBrake(false, 0); this.group.add(car.root); n++;
+      const car = new CarMesh(this.models, kind, col, { apprenti: false }); car.setPose(s.x, gy, s.z, s.yaw, 0, 0); car.setBrake(false, 0); this.group.add(car.root); n++;
       for (const d of [-1.25, 1.25]) cols.push([s.x + hx*d, s.z + hz*d, 0.95, gy, gy + 1.5]);
     }
     Zn.built = true; Zn.count = n;

@@ -1,5 +1,6 @@
 // Vehicle models (exported from the Blender library): body (tintable), details, lights, separate wheels. Used by the player car and by the instanced AI fleet.
 import * as THREE from 'three';
+import { makeApprenti } from './apprenti.js';
 import { buildKatakatani } from './katakatani.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODY_SPECS, buildCarGeometry, buildCarProxyGeometry } from './ny_cars.js';
@@ -282,13 +283,14 @@ export class Models {
 }
 /** single (non-instanced) vehicle for the player */
 export class CarMesh {
-  constructor(models, kind, color) {
+  constructor(models, kind, color, opts) {
     const K = models.kinds[kind], M = models.mats; this.kind = kind; this.K = K; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.parts = new THREE.Group(); this.root.add(this.parts); this.axles = kind === 'moto' ? this.parts : new THREE.Group(); if (this.axles !== this.parts) this.root.add(this.axles);   // caisse (parts) suspendue au-dessus des roues (axles)
     const mk = (g, mat, name) => { if (!g) return null; const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; this.parts.add(m); this[name] = m; return m; };
     const bm = K.makeBody ? K.makeBody(color || K.colors[0]) : new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...(color || K.colors[0])), flatShading: !K.smooth });
     mk(K.body, bm, 'body'); mk(K.detail, K.makeDetail ? K.makeDetail(color || K.colors[0]) : (K.detailMat || (K.smooth ? M.detailS : M.detail)), 'detail'); mk(K.front, M.front, 'front'); this.rearMat = new THREE.MeshBasicMaterial({ color: 0x5a0a08 }); mk(K.rear, this.rearMat, 'rear'); mk(K.sign, K.signMat || M.sign, 'sign');
     this.wheels = K.wheels.map(w => { const g = new THREE.Group(); g.position.set(w.x, w.y, w.z); const m = new THREE.Mesh(K.wheelGeo, K.wheelMat || (K.smooth ? M.wheelS : M.wheel)); m.castShadow = true; g.add(m); this.axles.add(g); return { g, m, front: w.front && kind !== 'moto', r: w.r }; });
     this.bodyMat = bm; this.spin = 0;
+    if (kind === 'sotrama' && !(opts && opts.apprenti === false)) { this.apprenti = makeApprenti(); this.parts.add(this.apprenti); }   // l'apprenti accroché à la porte ouverte
   }
   setPose(x, y, z, yaw, pitch, roll) { this.root.position.set(x, y, z); this.root.rotation.set(roll, -yaw, pitch); }
   setWheels(dist, steer) { for (const w of this.wheels) { w.g.rotation.set(0, w.front ? -steer : 0, 0); w.m.rotation.z = -dist/w.r; } }
