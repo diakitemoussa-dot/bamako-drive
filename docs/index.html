@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Open+Sans:wght@400;600&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Open+Sans:wght@400;600&family=Rubik:wght@500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/game.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/", "fflate": "./vendor/fflate.js", "model-viewer": "./vendor/model-viewer.min.js" } }</script>
 </head>
@@ -44,6 +44,7 @@
     <h1>BAMAKO <span>DRIVE</span></h1>
     <p class="sub">Conduis dans la vraie ville de Bamako : taxis, sotramas, motos Jakarta, feux, piétons, du jour à la nuit.</p>
     <button id="play" disabled>Chargement…</button>
+    <button id="heroBtn" disabled>👤 Choisir mon personnage</button>
     <button id="exploreBtn" disabled>🗺 Exploration de la ville en 3D</button>
     <button id="backGame" class="hidden">↩ Retour à la partie en cours</button>
     <div id="fbCard"><div class="fbT">⭐ Ton avis compte !</div><div class="fbS">Comment trouves-tu Bamako Drive ? Touche un visage :</div><div class="fbEmo"></div><button id="fbHome">✍ Écrire un commentaire ou signaler un bug</button></div>
@@ -52,9 +53,17 @@
     <div class="help hidden" id="helpTouch"><b>Tactile :</b> glisse à gauche pour tourner · GAZ / FREIN à droite · boutons pour klaxon, caméra, phares. Tourne ton téléphone en mode paysage.</div>
   </div></div>
 
+  <div class="view" id="vHero">
+    <canvas id="heroCv"></canvas>
+    <div class="gTop"><button class="back" data-go="home">‹ Accueil</button><div class="steps"><span class="on"><b>1</b>Personnage</span><span><b>2</b>Véhicule</span><span><b>3</b>Moment</span><span><b>4</b>Départ</span></div><i></i></div>
+    <div class="gHead"><small id="hcCount"></small><h2 id="hcName"></h2><p id="hcBlurb"></p></div>
+    <button class="gArrow l" id="hcPrev" aria-label="Personnage précédent">‹</button><button class="gArrow r" id="hcNext" aria-label="Personnage suivant">›</button>
+    <div class="gBottom"><div id="hcDots"></div><button class="cta" id="hcOk">✓ CHOISIR · PASSER AU VÉHICULE</button><div class="gHint">Glisse pour faire tourner le personnage · ← → pour changer · Entrée pour valider</div></div>
+  </div>
+
   <div class="view" id="vGarage">
     <canvas id="garageCv"></canvas>
-    <div class="gTop"><button class="back" data-go="home">‹ Accueil</button><div class="steps"><span class="on"><b>1</b>Véhicule</span><span><b>2</b>Moment</span><span><b>3</b>Départ</span></div><i></i></div>
+    <div class="gTop"><button class="back" data-go="home">‹ Accueil</button><div class="steps"><span class="done"><b>✓</b>Personnage</span><span class="on"><b>2</b>Véhicule</span><span><b>3</b>Moment</span><span><b>4</b>Départ</span></div><i></i></div>
     <div class="gHead"><small id="gCount"></small><h2 id="gName"></h2><p id="gBlurb"></p></div>
     <button class="gArrow l" id="gPrev" aria-label="Véhicule précédent">‹</button><button class="gArrow r" id="gNext" aria-label="Véhicule suivant">›</button>
     <div class="gStats" id="gStats"></div>
@@ -62,13 +71,13 @@
   </div>
 
   <div class="view" id="vMoment">
-    <div class="gTop"><button class="back" data-go="garage">‹ Véhicule</button><div class="steps"><span class="done"><b>✓</b>Véhicule</span><span class="on"><b>2</b>Moment</span><span><b>3</b>Départ</span></div><i></i></div>
+    <div class="gTop"><button class="back" data-go="garage">‹ Véhicule</button><div class="steps"><span class="done"><b>✓</b>Personnage</span><span class="done"><b>✓</b>Véhicule</span><span class="on"><b>3</b>Moment</span><span><b>4</b>Départ</span></div><i></i></div>
     <div class="mWrap"><div id="mPrev"></div>
       <div class="mSide"><small>Étape 2</small><h2>À quel moment tu conduis ?</h2><div id="mOpts"></div><button class="cta" id="mOk">✓ VALIDER · CHOISIR LE DÉPART</button></div></div>
   </div>
 
   <div class="view" id="vDepart"><div class="panel">
-    <div class="steps dark"><span class="done"><b>✓</b>Véhicule</span><span class="done"><b>✓</b>Moment</span><span class="on"><b>3</b>Départ</span></div>
+    <div class="steps dark"><span class="done"><b>✓</b>Personnage</span><span class="done"><b>✓</b>Véhicule</span><span class="done"><b>✓</b>Moment</span><span class="on"><b>4</b>Départ</span></div>
     <div id="recap"></div>
     <div class="row"><label>Départ</label><div id="placeList" class="chips"></div></div>
     <div class="row hidden" id="ctlRow"><label>Commandes</label><div id="ctlList" class="chips"><button data-c="wheel" class="on">🛞 Volant</button><button data-c="buttons">◀ ▶ Boutons</button></div></div>
@@ -79,7 +88,7 @@
     <div class="ctaRow"><button class="back" data-go="moment">‹ Retour</button><button id="go" class="cta">▶ C'EST PARTI</button></div>
   </div></div>
 </div>
-<div id="pause" class="hidden"><div class="panel"><h2>Pause</h2><button id="resume">Reprendre</button><button id="toMenu">Menu : changer de véhicule / lieu</button><button id="fsBtn">Plein écran</button><button id="fbPause">💬 Donner mon avis</button></div></div>
+<div id="pause" class="hidden"><div class="panel"><h2>Pause</h2><button id="resume">Reprendre</button><button id="toMenu">Menu : changer de véhicule / lieu</button><label id="voiceVolRow">🔊 Volume des voix <input type="range" id="voiceVol" min="0" max="1" step="0.05" value="1"></label><button id="fsBtn">Plein écran</button><button id="fbPause">💬 Donner mon avis</button></div></div>
 <div id="explore" class="hidden">
   <div id="exPad"></div><div id="exLabels"></div>
   <div id="exTop"><div id="exTitle">Bamako vue du ciel</div><button id="exTime" aria-label="Moment de la journée">☀ Jour</button><button id="exQuit" aria-label="Quitter l'exploration">✕ Quitter</button></div>

@@ -22,7 +22,7 @@ export class Input {
     this.s = { steer: 0, throttle: 0, brake: 0, reverse: 0, hand: false }; this.keys = new Set(); this.edge = { cam: false, horn: false, lights: false, reset: false, pause: false, time: false, map: false, sigL: false, sigR: false };
     this.touch = { steer: 0, gas: 0, brake: 0, hand: false, active: false, left: 0, right: 0 }; this.ctl = 'wheel';   // ctl : 'wheel' (volant glissé) ou 'buttons' (flèches ◀ ▶)
      this.tilt = { on: false, v: 0, raw: 0, zero: null, got: false }; this.isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window || new URLSearchParams(location.search).has('touch'); this.ptr = new Map();
-    addEventListener('keydown', e => { if (e.repeat) return; this.keys.add(e.code); const m = { KeyC: 'cam', KeyH: 'horn', KeyL: 'lights', KeyR: 'reset', KeyT: 'time', KeyM: 'map', KeyJ: 'sigL', KeyK: 'sigR' }[e.code]; if (m) this.edge[m] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+    addEventListener('keydown', e => { if (e.repeat) return; this.keys.add(e.code); const m = { KeyC: 'cam', KeyH: 'horn', KeyL: 'lights', KeyR: 'reset', KeyT: 'time', KeyM: 'map', KeyJ: 'sigL', KeyK: 'sigR', KeyE: 'use', KeyG: 'punch' }[e.code]; if (m) this.edge[m] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear());
     this._bindTouch(root); this.steerSmooth = 0;
   }

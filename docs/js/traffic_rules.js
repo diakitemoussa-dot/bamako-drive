@@ -34,8 +34,11 @@ export function installRules(T) {
   /** distance libre jusqu'au premier piéton devant la voiture (sur sa trajectoire), ou null */
   P.pedAhead = function (ag) {
     if (!this.peds) return null; const c = Math.cos(ag.ang), s = Math.sin(ag.ang), look = 8 + ag.v*2.2; let best = null;
-    for (const pd of this.peds) {
-      if (pd.mode === 'off' || pd.mode === 'hit') continue; const dx = pd.x - ag.x, dz = pd.z - ag.z; if (dx*dx + dz*dz > (look + 6)**2) continue;
+    // grille des piétons (cases de 16 m, refaite à chaque image dans pedestrians.js) : seulement les cases autour de la voiture
+    const G = this.pedGrid, cs = 16, rr = Math.ceil((look + 6)/cs), ci = Math.floor(ag.x/cs), cj = Math.floor(ag.z/cs), list = [];
+    if (G) { for (let i = ci - rr; i <= ci + rr; i++) for (let j = cj - rr; j <= cj + rr; j++) { const a = G.get(i*65536 + j); if (a) for (const pd of a) list.push(pd); } }
+    for (const pd of G ? list : this.peds) {
+      if (pd.mode === 'off') continue; const dx = pd.x - ag.x, dz = pd.z - ag.z; if (dx*dx + dz*dz > (look + 6)**2) continue;
       const fwd = dx*c + dz*s, lat = -dx*s + dz*c; if (fwd < ag.len*0.5 || fwd > look) continue;
       const wide = pd.mode === 'cross' || pd.mode === 'zcross' ? 3.2 : 1.6;   // un piéton qui traverse : on garde de la marge
       if (Math.abs(lat - ag.lat) > wide) continue;
