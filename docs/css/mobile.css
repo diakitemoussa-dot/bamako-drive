@@ -1,0 +1,95 @@
+/* ===== Mobile / paysage court — chargé APRÈS game.css (2026-12-08) =====
+   Écrans visés : téléphone en paysage (360-700 px de haut), petites tablettes.
+   Règle d'or : rien ne se chevauche ; l'image 3D (voiture / personnage) a sa propre zone
+   entre l'en-tête (titre + phrase) et le bas (points + bouton). */
+
+@media (orientation:landscape) and (max-height:700px) {
+
+  /* ---------- garage / personnage : zones séparées ---------- */
+  .gTop { top:max(8px, var(--safe-t)); left:max(12px, var(--safe-l)); right:max(12px, var(--safe-r)); }
+  .gTop .back { height:40px; padding:0 14px; font-size:13px; }
+  .steps { gap:10px; font-size:12px; } .steps b { width:24px; height:24px; font-size:11px; }
+  .gHead { top:calc(max(8px, var(--safe-t)) + 42px); }
+  .gHead small { font-size:11px; }
+  .gHead h2 { font-size:clamp(24px, 6.4vh, 40px); }
+  .gHead p { display:inline-block; max-width:min(640px, 70vw); margin-top:4px; padding:4px 14px; font-size:clamp(11px, 2.6vh, 14px); }
+  /* le canvas 3D ne passe plus derrière le titre et le bouton */
+  #garageCv, #heroCv { --gt:calc(max(8px, var(--safe-t)) + 42px + clamp(86px, 19vh, 124px)); --gb:calc(max(10px, var(--safe-b)) + 104px); top:var(--gt); height:calc(100% - var(--gt) - var(--gb)); }
+  .gBottom { width:min(440px, 52vw); bottom:max(10px, var(--safe-b)); gap:6px; }
+  .gBottom .cta { height:46px; font-size:15px; }
+  .gHint { display:none; }
+  .gStats { display:none; }
+  .gArrow { width:52px; height:52px; font-size:32px; top:55%; }
+  .gArrow.l { left:max(10px, var(--safe-l)); } .gArrow.r { right:max(10px, var(--safe-r)); }
+  #gSwatch { left:auto; right:max(14px, var(--safe-r)); transform:none; bottom:max(14px, var(--safe-b)); } #gSwatch button { width:32px; height:32px; }
+
+  /* ---------- choix du moment ---------- */
+  .mWrap { padding:calc(max(8px, var(--safe-t)) + 48px) max(14px, var(--safe-r)) max(12px, var(--safe-b)) max(14px, var(--safe-l)); gap:14px; }
+  #mPrev { border-radius:22px; }
+  .mClock { left:10px; top:10px; padding:5px 11px; } .mPerks { left:10px; bottom:10px; } .mPerks span { padding:4px 10px; font-size:11px; }
+  .opt { min-height:46px; }
+  #mOpts { gap:6px; }
+
+  /* ---------- accueil : 2 colonnes, plus de défilement ---------- */
+  #vHome .panel { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows:min-content; column-gap:18px; row-gap:8px; align-content:center; width:min(860px, 100%); max-width:none; max-height:calc(100dvh - 16px); padding:14px 18px; overflow:hidden; }
+  #vHome .panel > h1 { grid-column:1; grid-row:1; margin:0; font-size:clamp(26px, 8vh, 38px) !important; }
+  #vHome .panel > .sub { grid-column:1; grid-row:2; display:block; font-size:12px; margin:0; line-height:1.3; }
+  #vHome .panel > #play, #vHome .panel > #heroBtn, #vHome .panel > #exploreBtn, #vHome .panel > #backGame { grid-column:1; margin:0; min-height:46px; }
+  #vHome .panel > #fbCard { grid-column:2; grid-row:1 / span 5; align-self:stretch; margin:0; display:flex; flex-direction:column; justify-content:center; }
+  #vHome .panel > #loadBar { grid-column:1 / -1; margin:2px 0 0; }
+  #vHome .panel > #loadTxt, #vHome .panel > .help { display:none; }
+}
+
+/* écrans vraiment bas (téléphones standard 360-430 px de haut) */
+@media (orientation:landscape) and (max-height:440px) {
+  #vHome .panel > .sub { display:none; }
+  .gHead p { display:none; }
+  #garageCv, #heroCv { --gt:calc(max(8px, var(--safe-t)) + 42px + 50px); --gb:calc(max(8px, var(--safe-b)) + 62px); }
+  .gBottom .cta { height:42px; font-size:14px; }
+  .gBottom { bottom:max(8px, var(--safe-b)); }
+}
+
+/* écran « Départ » : tout tient sans défiler sur 430 px de haut */
+@media (orientation:landscape) and (max-height:470px) {
+  #vDepart .steps.dark { display:none; }
+  #vDepart .panel { padding:8px 14px; }
+  #vDepart .row { margin:3px 0; gap:8px; } #vDepart .row > label { width:76px; padding-top:5px; font-size:10px; }
+  #vDepart .chips { gap:5px; } #vDepart .chips button { padding:5px 10px; font-size:12px; border-radius:11px; }
+  #recap { padding:4px 8px; gap:6px; margin-bottom:2px; } #recap b { padding:3px 9px; font-size:12px; } #recap button { padding:3px 9px; }
+  #vDepart .check { margin-top:3px; font-size:11px; }
+  #vDepart .ctaRow { margin-top:4px; padding-top:4px; }
+  #vDepart .ctaRow .cta, #vDepart .ctaRow .back { height:42px; min-height:42px; font-size:14px; }
+}
+
+/* téléphones étroits (≤ 700 px de large) : pas de retour à la ligne dans les boutons */
+@media (orientation:landscape) and (max-width:700px) {
+  .back, .cta, .gTop .back { white-space:nowrap; }
+  .gTop .back { padding:0 10px; font-size:12px; }
+  .steps { gap:8px; font-size:11px; } .steps span:not(.on) { font-size:0; gap:0; } .steps span:not(.on) b { font-size:11px; }
+  .gBottom .cta, #mOk { font-size:13px; padding:0 14px; letter-spacing:.02em; }
+  .gBottom { width:min(380px, 58vw); }
+  .mWrap { gap:10px; } #mPrev { flex:1; }
+  .mClock b { font-size:24px; } .mPerks { flex-wrap:nowrap; } .mPerks span { padding:3px 8px; font-size:10px; }
+}
+
+/* menu pause : compact, 2 colonnes, sans défilement */
+@media (orientation:landscape) and (max-height:520px) {
+  #pause .panel { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:min(560px, calc(100vw - 24px)); max-height:calc(100dvh - 16px); padding:10px 14px; overflow:hidden; align-content:center; }
+  #pause .panel > h2 { grid-column:1 / -1; margin:0; font-size:22px; }
+  #pause .panel > button, #pause .panel > label { width:100% !important; box-sizing:border-box; margin:0 !important; min-height:44px; font-size:14px; }
+  #pause #resume, #pause #voiceVolRow { grid-column:1 / -1; }
+  #pause #resume { min-height:50px; font-size:17px; } #pause #voiceVolRow { order:3; } #pause #fbPause { order:4; }
+  #pause #fbPause { grid-column:1 / -1; min-height:38px; }
+}
+/* compteur de vitesse plus discret sur écran bas */
+@media (orientation:landscape) and (max-height:440px) {
+  #vDepart .chips button { padding:4px 8px; font-size:11px; }
+  #vDepart .row { margin:2px 0; } #vDepart .panel { padding:6px 12px; }
+}
+
+/* appareil tactile : jamais d'indications clavier */
+@media (hover:none) and (pointer:coarse) { .gHint { display:none; } }
+body.touch .gHint { display:none; }
+
+/* compteur de vitesse compact (écrans de téléphone) */
+@media (orientation:landscape) and (max-height:700px) { #speedo { border-width:3px !important; border-radius:16px !important; padding:1px 10px 4px !important; box-shadow:0 3px 0 var(--ink) !important; } #speedVal { font-size:26px !important; } #speedUnit { font-size:9px !important; } #rpmBar { width:72px !important; height:6px !important; margin-top:2px !important; } #gear { font-size:11px !important; margin-top:0 !important; line-height:1.1; } }
