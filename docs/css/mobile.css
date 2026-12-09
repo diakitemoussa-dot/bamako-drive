@@ -93,3 +93,26 @@ body.touch .gHint { display:none; }
 
 /* compteur de vitesse compact (écrans de téléphone) */
 @media (orientation:landscape) and (max-height:700px) { #speedo { border-width:3px !important; border-radius:16px !important; padding:1px 10px 4px !important; box-shadow:0 3px 0 var(--ink) !important; } #speedVal { font-size:26px !important; } #speedUnit { font-size:9px !important; } #rpmBar { width:72px !important; height:6px !important; margin-top:2px !important; } #gear { font-size:11px !important; margin-top:0 !important; line-height:1.1; } }
+
+/* ---------- choix du moment (jour / soir / nuit) : toutes les options visibles, sans défiler ---------- */
+@media (orientation:landscape) and (max-height:700px) {
+  .mSide small { display:none; }
+  .mSide h2 { display:block !important; font-size:clamp(17px, 4.6vh, 24px); margin:0 0 2px; }
+  #mOpts { display:grid; grid-template-columns:1fr 1fr; gap:6px; overflow:visible; align-content:start; padding:2px 3px 4px 2px; }
+  #mOpts .opt { min-height:0; padding:8px 10px; display:flex; flex-direction:column; justify-content:center; gap:1px; }
+  #mOpts .opt:first-child { grid-column:1 / -1; }
+  .opt b { font-size:14px; line-height:1.15; }
+  .opt em { display:inline-block; margin:2px 0 0; padding:2px 7px; font-size:9px; }
+  .opt span { display:block; font-size:11px; line-height:1.25; opacity:.8; margin:0; }
+  #mOk { height:44px; font-size:14px; white-space:nowrap; padding:0 10px; letter-spacing:.02em; }
+  .opt.on { box-shadow:0 0 0 2px var(--gold); }
+}
+@media (orientation:landscape) and (max-height:440px) { .opt span { display:none; } #mOpts .opt { padding:7px 10px; } }
+.mSide #mOpts .opt:first-child { padding-right:46px; }
+
+/* ---------- transition « la voiture traverse l'écran » : centrée, avec le texte (TAXI TAXI !, VROUM !…) bien visible ---------- */
+@media (orientation:landscape) and (max-height:700px) {
+  #toonWipe .car { width:min(78vw, 124vh, 820px); top:56%; }
+  #toonWipe[data-car=moto] .car { width:min(56vw, 96vh, 560px); } #toonWipe[data-car=tricycle] .car { width:min(62vw, 108vh, 620px); }
+  #toonWipe .car em { top:-22%; font-size:clamp(26px, min(8.5vw, 13vh), 64px); -webkit-text-stroke-width:5px; }
+}

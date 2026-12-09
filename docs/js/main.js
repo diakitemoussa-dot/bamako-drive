@@ -406,7 +406,7 @@ function buildMenu() {
   chips('trafficList', 'traffic', 'v', parseFloat); chips('qualList', 'quality', 'q');
   { const ll = $('langList'); if (ll) [...ll.children].forEach(b => { b.classList.toggle('on', b.dataset.l === getLang()); b.onclick = () => { setLang(b.dataset.l); [...ll.children].forEach(c => c.classList.toggle('on', c === b)); }; }); }   // langue des clients : français / bambara
   $('play').onclick = () => { goFullscreen(); if (heroSeen()) showView('garage'); else { markHeroSeen(); showView('hero'); } };
-  $('go').onclick = async () => { goFullscreen(); $('go').disabled = true; $('go').textContent = 'Chargement…'; if (sel.quality !== 'auto' && PROFILES[sel.quality] !== prof) await applyQuality(PROFILES[sel.quality]); await begin(); $('go').textContent = "▶ C'EST PARTI"; $('go').disabled = false; };
+  $('go').onclick = async () => { goFullscreen(); $('go').disabled = true; $('go').textContent = 'Chargement…'; if (sel.quality !== 'auto' && PROFILES[sel.quality] !== prof) { reloadWithQuality(); return; } await begin(); $('go').textContent = "▶ C'EST PARTI"; $('go').disabled = false; };
   loadVoices(); { const vv = $('voiceVol'); if (vv) { vv.value = getVolume(); vv.oninput = () => setVolume(vv.value); } }   // voix bambara pré-générées : liste + volume (séparé de la radio)
   $('resume').onclick = () => { pause(false); input.calibrateTilt(); }; $('toMenu').onclick = toMenu; $('backGame').onclick = backToGame; $('hudPause').onclick = () => pause(!state.paused); $('hudMenu').onclick = () => { pause(true); };
   setupRadio(); $('exploreBtn').onclick = startExplore; setupExplore();
@@ -416,6 +416,8 @@ function buildMenu() {
     { let m = 'wheel'; try { m = localStorage.getItem('bd_ctl') === 'buttons' ? 'buttons' : 'wheel'; } catch (e) {} setCtl(m, true); }
   } else { $('btnTilt').classList.add('hidden'); $('btnCtl').classList.add('hidden'); }
 }
+// Changer de qualité = recharger la page avec ?q=… (reconstruire la scène en place cassait les chauves-souris, les piétons, etc. et figeait le jeu) ; le choix du joueur est gardé et la partie démarre toute seule.
+function reloadWithQuality() { try { sessionStorage.setItem('bd_resume', JSON.stringify(sel)); } catch (e) {} $('go').textContent = 'Application de la qualité…'; const u = new URL(location.href); u.searchParams.set('q', sel.quality); location.replace(u.toString()); }
 async function applyQuality(p) { prof = p; createRenderer(); const keep = { hours: atmo.hours, auto: atmo.auto }; while (scene.children.length) scene.remove(scene.children[0]); setupScene(); atmo.hours = keep.hours; atmo.auto = keep.auto; setupLights(); await world.init(); if (beaconGlow) { scene.add(beaconGlow); scene.add(beaconLight); } if (traffic) traffic.rebind(scene, world, prof); if (facades) facades.rebind(scene, world, prof); if (streetProps) streetProps.rebind(scene, world, prof); if (solarLamps) solarLamps.rebind(scene); if (bats) { bats.max = prof.bats || 150; bats.rebind(scene, world); } if (player) scene.add(player.car.root); scene.add(camera); }
 
 let last = performance.now(), fpsT = 0;
@@ -527,7 +529,7 @@ function exploreFrame(dt) {
     for (const id of ['hudFeedback', 'fbPause', 'fbHome']) { const b = $(id); if (b) b.onclick = () => openFeedback({ trigger: id === 'hudFeedback' ? 'bouton jeu' : id === 'fbPause' ? 'pause' : 'menu' }); }
     mountMenuCard();
   }
-  buildMenu(); setupBigMap(); prog(1, 'Prêt'); $('play').disabled = false; $('exploreBtn').disabled = false; $('play').textContent = 'JOUER'; state.ready = true; requestAnimationFrame(frame); setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 700); startPlayers(); }, 900);
+  buildMenu(); { let r = null; try { r = sessionStorage.getItem('bd_resume'); sessionStorage.removeItem('bd_resume'); } catch (e) {} if (r) { try { Object.assign(sel, JSON.parse(r)); } catch (e) {} setTimeout(() => { if (!state.started) $('go').onclick(); }, 900); } } setupBigMap(); prog(1, 'Prêt'); $('play').disabled = false; $('exploreBtn').disabled = false; $('play').textContent = 'JOUER'; state.ready = true; requestAnimationFrame(frame); setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 700); startPlayers(); }, 900);
   window.__game = { get ambience() { return ambience; }, get police() { return police; }, get player() { return player; }, get atmo() { return atmo; }, get world() { return world; }, get traffic() { return traffic; }, get bats() { return bats; }, sel, state, begin, startExplore, stopExplore, EX, get camera() { return camera; } };
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
