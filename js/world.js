@@ -535,13 +535,21 @@ export class World {
   groundBase(x, z, yRef = null, tol = 1.5) { this.noFine = true; try { return this.ground(x, z, yRef, tol); } finally { this.noFine = false; } }
   ground(x, z, yRef = null, tol = 1.5) {
     const t = this.tileAt(x, z); if (!t) return null; const gx = (x - t.ox)/2.5, gz = (z - t.oz)/2.5, lo = this._samp(t.h0, gx, gz, 0.99);
-    if (t.h1 && yRef !== null) { const hi = this._samp(t.h1, gx, gz, 0.3); if (hi !== null && Math.abs(hi - yRef) < tol && hi >= (lo ?? -1e9) - 0.5) return hi; }
+    if (t.h1 && yRef !== null) { const hi = this._samp(t.h1, gx, gz, 0.3); if (hi !== null && Math.abs(hi - yRef) < tol && hi >= (lo ?? -1e9) - 0.5) {
+      if (t.gi && !this.noFine) {   // rampes / tabliers : la grille h1 (cases de 2,5 m) peut être décalée de la vraie surface rendue (remblai +50 cm, bord de tablier où elle mélange tablier et sol : jusqu'à plusieurs mètres) : la vraie surface prime
+        const sf = this._surf(t, x, z, Math.max(hi, yRef) + 0.6); if (sf !== null && Math.abs(sf - hi) < 1) return sf;   // surface proche de la grille (plafond relevé à la hauteur de la voiture, pour ne pas retomber sur la grille 80 cm trop bas)
+        const sy = this._surf(t, x, z, yRef + 0.5); if (sy === null || sy < yRef - 0.8) return hi;   // aucune vraie surface au niveau de la voiture (tablier absent de l'index) : la grille
+        /* sinon la grille h1 est fausse ici (ex. voie au sol sous un tablier) : on retombe sur la vraie surface au niveau de la voiture */ }
+      else return hi; } }
     if (lo !== null && !this.noFine) {
-      if (t.gi) { const sf = this._surf(t, x, z, yRef !== null ? yRef + 0.5 : lo + 0.6); if (sf !== null) return sf; }   // vraie surface (raycast) ; marche max 50 cm au-dessus de la voiture
-      if (this.gf) return lo + this._fd(t, x, z);                                                                      // sinon : grille fine
+      const fd = this.gf ? this._fd(t, x, z) : 0;
+      if (t.gi) { const sf = this._surf(t, x, z, yRef !== null ? yRef + 0.5 : lo + 0.6); if (sf !== null && sf >= lo + fd - 0.15) return sf; }   // vraie surface ; si elle est nettement sous la grille fine (h0 + hauteur fine), c'est le terrain de cette tuile qui masque la chaussée de la tuile voisine (bord de tuile de 250 m) : on retombe sur la grille fine ; marche max 50 cm au-dessus de la voiture
+      if (this.gf) return lo + fd;                                                                                     // sinon : grille fine
     }
     return lo;
   }
+  /** vrai si une vraie surface roulable existe à moins de `tol` de la hauteur y sous (x,z) (ou si la tuile n'a pas d'index de surface : on ne peut pas dire) */
+  supported(x, z, y, tol = 0.8) { const t = this.tileAt(x, z); if (!t || !t.gi) return true; const s = this._surf(t, x, z, y + tol); return s !== null && s >= y - tol; }
   /** vrai sur un pont, un échangeur ou une route surélevée (surface > 0,6 m au-dessus du terrain) : aucun objet de détail du jeu n'y est posé */
   elevated(x, z) { const t = this.tileAt(x, z); if (!t || !t.h1) return false; return this._samp(t.h1, (x - t.ox)/2.5, (z - t.oz)/2.5, 0.3) !== null; }
   hasDeck(x, z) { const t = this.tileAt(x, z); return !!(t && t.h1); }
