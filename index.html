@@ -31,6 +31,7 @@
 </div>
 
 <div id="touch" class="hidden">
+  <button id="btnExit" class="exitBtn" hidden aria-label="Descendre de la voiture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg><span>Descendre</span></button>
   <div id="steerZone"><div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="8"/><circle cx="50" cy="50" r="9" fill="rgba(255,255,255,.55)"/><path d="M50 50 L50 8 M50 50 L12 72 M50 50 L88 72" stroke="rgba(255,255,255,.55)" stroke-width="7" fill="none"/></svg></div><span class="hint">glisse pour tourner</span></div>
   <div id="steerBtns"><button id="btnLeft" class="pedal steer" aria-label="Tourner à gauche">◀</button><button id="btnRight" class="pedal steer" aria-label="Tourner à droite">▶</button></div>
   <div id="pedals"><button id="btnBrake" class="pedal">FREIN</button><button id="btnGas" class="pedal gas">GAZ</button></div>
@@ -50,8 +51,8 @@
     <button id="backGame" class="hidden">↩ Retour à la partie en cours</button>
     <div id="fbCard"><div class="fbT">⭐ Ton avis compte !</div><div class="fbS">Comment trouves-tu Bamako Drive ? Touche un visage :</div><div class="fbEmo"></div><button id="fbHome">✍ Écrire un commentaire ou signaler un bug</button></div>
     <div id="loadBar"><i id="loadFill"></i></div><div id="loadTxt">Préparation de la ville…</div>
-    <div class="help" id="helpPC"><b>Clavier :</b> ↑/W accélérer · ↓/S freiner/marche arrière · ←→/A D tourner · Espace frein à main · H klaxon · J / K clignotant gauche / droit · C caméra · L phares · T heure · R remettre sur la route · Échap ou P pause / reprise · <b>Manette :</b> croix directionnelle pour conduire, sticks pour tourner la vue ; dans les menus croix + X pour valider, B retour (appuie d’abord sur un bouton de la manette pour qu’elle soit détectée ; diagnostic : ajoute ?pad=1 à l’adresse) ; Y caméra, X klaxon, A frein à main, L1 / R1 clignotants</div>
-    <div class="help hidden" id="helpTouch"><b>Tactile :</b> glisse à gauche pour tourner · GAZ / FREIN à droite · boutons pour klaxon, caméra, phares. Tourne ton téléphone en mode paysage.</div>
+    <div class="help" id="helpPC"><b>Clavier :</b> ↑/W accélérer · ↓/S freiner/marche arrière · ←→/A D tourner · Espace frein à main · H klaxon · E descendre de la voiture / remonter · J / K clignotant gauche / droit · C caméra · L phares · T heure · R remettre sur la route · Échap ou P pause / reprise · <b>Manette :</b> croix directionnelle pour conduire, sticks pour tourner la vue ; dans les menus croix + X pour valider, B retour (appuie d’abord sur un bouton de la manette pour qu’elle soit détectée ; diagnostic : ajoute ?pad=1 à l’adresse) ; Y caméra, B klaxon, A frein à main, L1 / R1 clignotants, X descendre de la voiture / remonter (comme la touche E)</div>
+    <div class="help hidden" id="helpTouch"><b>Tactile :</b> glisse à gauche pour tourner · GAZ / FREIN à droite · boutons pour klaxon, caméra, phares ; « Descendre » apparaît quand la voiture est à l'arrêt, « Monter » quand tu es près d'elle. Tourne ton téléphone en mode paysage.</div>
   </div></div>
 
   <div class="view" id="vHero">
@@ -59,7 +60,7 @@
     <div class="gTop"><button class="back" data-go="home">‹ Accueil</button><div class="steps"><span class="on"><b>1</b>Personnage</span><span><b>2</b>Véhicule</span><span><b>3</b>Moment</span><span><b>4</b>Départ</span></div><i></i></div>
     <div class="gHead"><small id="hcCount"></small><h2 id="hcName"></h2><p id="hcBlurb"></p></div>
     <button class="gArrow l" id="hcPrev" aria-label="Personnage précédent">‹</button><button class="gArrow r" id="hcNext" aria-label="Personnage suivant">›</button>
-    <div class="gBottom"><div id="hcDots"></div><button class="cta" id="hcOk">✓ CHOISIR · PASSER AU VÉHICULE</button><div class="gHint">Glisse pour faire tourner le personnage · ← → pour changer · Entrée pour valider</div></div>
+    <div class="gBottom"><div id="hcDots"></div><button class="cta" id="hcOk">✓ CHOISIR · PASSER AU VÉHICULE</button><div class="gHint">Glisse pour faire tourner le personnage · Entrée pour valider</div></div>
   </div>
 
   <div class="view" id="vGarage">

@@ -24,8 +24,12 @@ COMMANDES
 Clavier :  W / Flèche haut = accélérer     S / Flèche bas = freiner puis marche arrière
            A D / Flèches = tourner         Espace = frein à main (dérapage)
            H = klaxon   J / K = clignotant gauche / droit (même touche = éteindre)   C = caméra (poursuite / cockpit / haute)   L = phares   T = jour/soir/nuit   R = remettre sur la route   Échap = pause
-Manette :  gâchette droite = gaz, gauche = frein, stick gauche = volant (direction), stick droit = tourner la vue, A = frein à main, Y = caméra, X = klaxon, L1 / R1 = clignotant gauche / droit
+           E = descendre de la voiture (à l'arrêt) / remonter quand on est près d'elle
+           À pied : ZQSD / WASD / flèches = marcher   Maj = courir   Espace = sauter   G = frapper   E = saluer / monter   glisser la souris = tourner la caméra
+Manette :  gâchette droite = gaz, gauche = frein, stick gauche = volant (direction), stick droit = tourner la vue, A = frein à main, Y = caméra, B = klaxon, X = descendre de la voiture / remonter (comme la touche E), L1 / R1 = clignotant gauche / droit
+           À pied (manette) : stick gauche = marcher, stick droit = caméra, gâchette droite ou clic du stick = courir, A = sauter, B = frapper, X = saluer / monter
 Tactile :  glisser le doigt dans la zone de gauche = volant ; FREIN / GAZ à droite ; boutons en haut (frein main, klaxon, ◀ ▶ clignotants, caméra, phares, heure, remettre, pause).
+           Bouton « Descendre » (voiture à l'arrêt) puis « Monter » (près de la voiture) ; à pied : stick à gauche = marcher, Courir / Saut / Frapper à droite, glisser ailleurs = tourner la caméra.
            Menu : case "Volant par inclinaison" pour tourner en penchant le téléphone.
 
 CE QU'IL Y A DANS LE JEU
