@@ -1,0 +1,33 @@
+{
+ "date": "2026-12-22T14:05:26.819Z",
+ "stat": {
+  "remplace": 6019,
+  "remplaceEchec": 486,
+  "ajoutes": 3185,
+  "ajoutsRefuses": {
+   "zone protégée": 76,
+   "goudron / forme": 716,
+   "sol / dalle absente": 18,
+   "recouvre un bâtiment": 5,
+   "tablier": 1
+  },
+  "rehausse": 46,
+  "trisAvant": 64787,
+  "trisApres": 106345,
+  "hReels": 231,
+  "hEstimees": 3177,
+  "formesComplexes": 384,
+  "doublons": 4
+ },
+ "decisions": {
+  "garde": 9915,
+  "remplace": 6505,
+  "rehausse": 0,
+  "protege": 1340,
+  "expliqueMal": 637
+ },
+ "aRehausser": 46,
+ "dallesEcrites": 331,
+ "octetsAvant": 11429822,
+ "octetsApres": 11628881
+}
