@@ -7,7 +7,7 @@ export class Graph {
     this.nodes = meta.nodes; this.signals = [];   // feux tricolores retirés du jeu (data/signals.json n'est plus utilisé) : ni mâts, ni arrêt aux feux
     const raw = gunzipSync(new Uint8Array(ptsGz)); const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength); const n = dv.getUint32(0, true);
     this.pts = new Float32Array(raw.buffer.slice(raw.byteOffset + 4, raw.byteOffset + 4 + n*8)); this.h = new Uint8Array(raw.buffer.slice(raw.byteOffset + 4 + n*8, raw.byteOffset + 4 + n*9));
-    this.edges = meta.edges.map(m => ({ id: m[0], from: m[1], to: m[2], len: m[3], limit: m[4], lane: m[5], nl: m[6], par: m[7], rank: m[8], level: m[9], bridge: m[10], road: m[11], dir: m[12], off: m[13], n: m[14] }));
+    this.edges = meta.edges.map(m => ({ id: m[0], from: m[1], to: m[2], len: m[3], limit: m[4], lane: m[5], nl: m[6], par: m[7], rank: m[8], level: m[9], bridge: m[10], road: m[11], dir: m[12], off: m[13], n: m[14], noCar: m[15] === 1 }));   // noCar : voie privée / zone militaire / piétonne (OSM, tools/apply_osm_traffic.mjs) : ni trafic IA ni mission
     this.out = new Map(); this.inn = new Map();
     for (const e of this.edges) { (this.out.get(e.from) || this.out.set(e.from, []).get(e.from)).push(e.id); (this.inn.get(e.to) || this.inn.set(e.to, []).get(e.to)).push(e.id); }
     this.grid = new Map(); const g = this.grid;

@@ -102,6 +102,9 @@ const E = [
   ['Les bidons de beurre de karité des coopératives de femmes. Ne les secoue pas.', 'Shi bidɔnw ye musow ka kooperatifu ta ye. I kana u yɛrɛyɛrɛ.'],
   ['Du beurre de karité de qualité, merci pour le transport !', 'Shi ɲuman, i ni ce taama kosɔn!'],
   ['Le client a annulé : tu es arrivé trop tard', 'Mɔgɔ ye a dabo: i nana a tuma kɔ.'],
+  // --- conduite : sens interdit (js/wrongway.js, main.js) — à faire relire comme le reste ---
+  ['Sens interdit', 'Taa tɛ sɔn yan'],
+  ['Sens interdit !', 'Taa tɛ sɔn yan!'],
 ];
 
 // Phrases à trous. bm : modèle ({0}, {1}… = captures de re) ou fonction (match) -> modèle ; nested : indices de captures à traduire aussi.
@@ -125,6 +128,7 @@ const P = [
   { re: /^⚠ (.+) secoué\(es\) ! (\d+) %$/, bm: '⚠ {0} bɛ yɛrɛyɛrɛ! {1} %', nested: [0] },
   { re: /^(\S+) (.+) chargé\(es\) → (.+)$/, bm: 'An bɛ taa ni {0} {1} ye → {2}', nested: [1] },
   { re: /^(\S+) (.+) : tout est abîmé, le client refuse la livraison$/, bm: '{0} {1} : a bɛɛ tiɲɛna, mɔgɔ tɛ a sɔn', nested: [1] },
+  { re: /^⚠ (.+?) -(\d+)$/, bm: '⚠ {0} -{1}', nested: [0] },   // pénalités de conduite (main.js penalty) : « ⚠ Sens interdit !  -3 »
 ];
 
 const EXACT = new Map(E.map(([fr, bm]) => [norm(fr), bm]));

@@ -1,6 +1,6 @@
 // Itinéraire A* sur le graphe routier (voies) : de la voie du joueur jusqu'à la voie de destination.
 // Retourne { pts: Float32Array [x,z,...], cum: Float32Array (distance cumulée), len, edges: Set<id> } ou null.
-const OK = e => e.rank >= 1;
+const OK = e => e.rank >= 1 && !e.noCar;   // noCar : voie privée / zone militaire / piétonne (data/graph.json, OSM)
 
 class Heap {
   constructor() { this.a = []; }
@@ -69,7 +69,7 @@ export function planTrip(E, p, minD, maxD, minLen = 400) {
 export function randomStop(E, from, minD, maxD, avoid = []) {
   const g = E.graph;
   for (let k = 0; k < 80; k++) {
-    const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.level !== 0 || e.bridge || e.len < 40) continue;
+    const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.noCar || e.level !== 0 || e.bridge || e.len < 40) continue;
     const i = Math.min(e.n - 3, Math.max(2, (e.n*(0.3 + Math.random()*0.4)) | 0)), x = g.px(e, i), z = g.pz(e, i), d = Math.hypot(x - from.x, z - from.z); if (d < minD || d > maxD) continue;
     if (avoid.some(a => Math.hypot(a.x - x, a.z - z) < 120)) continue; const lm = nearestLandmark(E, x, z);
     return { name: lm ? lm.name : 'Arrêt', ...stopPoint(g, e, i) };
