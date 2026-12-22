@@ -34,7 +34,7 @@ Tactile :  glisser le doigt dans la zone de gauche = volant ; FREIN / GAZ à dro
 
 CE QU'IL Y A DANS LE JEU
 ------------------------
-- La ville de Bamako (4,7 x 5,2 km) : 15 000 bâtiments, 830 km de voies, le Niger, ponts, échangeurs, ronds-points, monuments.
+- La ville de Bamako (4,7 x 5,2 km) : plus de 40 000 bâtiments, 830 km de voies, le Niger, ponts, échangeurs, ronds-points, monuments.
 - 8 véhicules jouables : taxi, berline, 4x4, pick-up, sotrama, camion, moto Jakarta, tricycle (physique propre à chacun).
 - Piétons : ils marchent sur l'accotement, à côté du goudron (masque de la chaussée data/roadmask.bin.gz, généré depuis Blender), attendent au bord de la route aux passages piétons, et n'utilisent pas les carrefours géants sans bord repérable.
 - Code de la route pour les véhicules IA (js/traffic_rules.js) : arrêt complet aux panneaux STOP (≥ 1,2 s) puis passage seulement si la voie prioritaire est libre ; ralentissement et priorité au cédez-le-passage (l'attente maximale baisse l'exigence) ; arrêt devant tout piéton ; passages piétons sans feu où les piétons traversent quand la route est libre ; limitations de vitesse respectées (les voitures ne dépassent plus la limite).
@@ -75,3 +75,22 @@ REFAIRE L'EXPORT APRES UNE MODIFICATION DU MODELE BLENDER
 ---------------------------------------------------------
 Dans Blender (MCP) exécuter dans l'ordre : tools/export_a_meshes.py, export_b_instances.py, export_c_grids.py, export_d_write.py.
 Le graphe routier / feux / véhicules : python tools/export_e_models.py (après avoir regénéré traffic_graph.json et signals.json dans Documents/bamako_traffic).
+
+ARBRES : DONNEES REELLES ET LICENCES
+------------------------------------
+Les arbres du jeu suivent des donnees geographiques reelles de Bamako (tools/arbres_reels.mjs, puis tools/maj_manifest_tuiles.mjs ; controle : tools/audit_arbres_reels.mjs -> data/audit_arbres_reels.json) :
+- OpenStreetMap : arbres isoles (natural=tree), alignements (tree_row), bois / parcs / vergers / cimetieres / broussailles / haies. Recuperation : tools/osm_fetch_arbres.mjs (API Overpass, cache dans Documents/blosm_data/osm_arbres/) + extraits locaux blosm_data/osm. © les contributeurs d'OpenStreetMap, licence ODbL (https://www.openstreetmap.org/copyright).
+- Canopee : « High Resolution Canopy Height Maps » de Meta et World Resources Institute (2024, images Maxar), licence CC BY 4.0 : chaque cime detectee (tools/fetch_canopee_meta.mjs, tools/lib_reel.mjs) devient un arbre de la hauteur et du rayon de couronne mesures. « Meta and World Resources Institute (WRI) - 2024. High Resolution Canopy Height Maps (CHM). »
+- ESA WorldCover 10 m 2021 v200 (tools/fetch_worldcover.mjs) : classes arbres / buissons, pour un complement clairseme de densite. Licence CC BY 4.0 : © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+- Le choix de l'espece (manguier, caicedrat, palmier, baobab, flamboyant, eucalyptus, arbuste...) suit les etiquettes OSM quand elles existent, sinon la hauteur, le rayon de couronne et le contexte (avenue, berge du Niger, mur) : regle dans tools/arbres_reels.mjs (chooseSp).
+- Les arbres herites de l'ancien export Blender ne sont gardes que s'ils tombent dans une zone arboree reelle ; les autres ont ete supprimes (sauvegardes : data/tiles_avant_arbres/ = export d'origine, data/tiles_avant_arbresreels/ = etat precedent).
+
+BATIMENTS : DONNEES REELLES ET LICENCES
+---------------------------------------
+Les emprises, positions et hauteurs des batiments sont corrigees d'apres des donnees geographiques reelles de Bamako (tools/audit_batiments.mjs -> data/audit_batiments.json ; correction : tools/corriger_batiments.mjs ; annulation : tools/restaurer_batiments.mjs ; sauvegardes : data/tiles_avant_batiments/, data/objmask_avant_batiments.bin.gz). Seules les sections pos / col / solid / n des dalles sont reecrites ; les zones des monuments GLB ne sont pas touchees. Apres une correction : node tools/make_objmask.mjs puis node tools/maj_manifest_tuiles.mjs et incrementer V dans sw.js.
+- OpenStreetMap (extraits Overpass du 28/10 dans blosm_data/osm) : emprises de batiments, building:levels / height quand ils existent (tres rares : environ 100 sur 7 260). © les contributeurs d'OpenStreetMap, licence ODbL (https://www.openstreetmap.org/copyright).
+- Overture Maps, theme buildings (publication 2026-10-21) : emprises et quelques hauteurs / etages (blosm_data/overture_buildings.json). Licence selon la source de chaque batiment (OpenStreetMap : ODbL ; autres sources : CDLA Permissive 2.0, voir docs.overturemaps.org) : © Overture Maps Foundation et ses contributeurs.
+- Google Open Buildings v3 (blosm_data/open_buildings.json) : emprises detectees par satellite, licence CC BY 4.0 / ODbL.
+- Alignement : les batiments du jeu sont dans la projection Blosm decalee d'environ (-1,0 ; -2,1) m par rapport a OSM (decalage ajuste sur ~15 000 paires, ecart residuel ~0,9 m), applique par tools/lib_batiments.mjs.
+- Hauteur : hauteur reelle si une source la donne ; sinon estimation deterministe (hash) parmi les batiments voisins de taille comparable, a defaut selon la surface (< 120 m2 : 1-2 niveaux ; 120-400 m2 : 2-3 ; > 400 m2 : 2-4), plafonnee a 20 m. Convention du jeu : hauteur = 0,3 + 3,2 x niveaux.
+- Limites : aucune source ne donne la forme des toits (tous restent plats) ni les couleurs ; ~20 000 batiments du jeu sans equivalent dans aucune source (blocs de remplissage de l'export d'origine) sont conserves tels quels.
