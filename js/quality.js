@@ -12,11 +12,15 @@ export function detect() {
   return mem >= 8 && cores >= 8 ? 'high' : 'med';
 }
 export class DynRes {
-  constructor(renderer, base) { this.r = renderer; this.base = base; this.cur = base; this.acc = 0; this.frames = 0; this.fps = 60; this.low = 0; }
+  constructor(renderer, base) { this.r = renderer; this.base = base; this.cur = base; this.acc = 0; this.frames = 0; this.fps = 60; this.low = 0; this.hold = 0; this.wait = 3; this.calm = 0; }
+  // Chaque changement de résolution recrée les cibles de rendu (petit à-coup) : après une baisse on attend 3 s avant de remonter, et deux fois plus longtemps (jusqu'à 24 s)
+  // si la remontée provoque une nouvelle baisse (sinon la résolution oscillait toutes les secondes autour du seuil : à-coups et image qui « respire »)
   tick(dt) {
     this.acc += dt; this.frames++; if (this.acc < 1.0) return; this.fps = this.frames/this.acc; this.acc = 0; this.frames = 0;
-    if (this.fps < 40 && this.cur > 0.6) { this.cur = Math.max(0.6, this.cur - 0.15); this.r.setPixelRatio(Math.min(devicePixelRatio, this.cur)); this.r.setSize(innerWidth, innerHeight, false); }
-    else if (this.fps > 57 && this.cur < this.base) { this.cur = Math.min(this.base, this.cur + 0.1); this.r.setPixelRatio(Math.min(devicePixelRatio, this.cur)); this.r.setSize(innerWidth, innerHeight, false); }
+    const apply = () => { this.r.setPixelRatio(Math.min(devicePixelRatio, this.cur)); this.r.setSize(innerWidth, innerHeight, false); };
+    if (this.fps < 40 && this.cur > 0.6) { this.cur = Math.max(0.6, this.cur - 0.15); this.wait = this.calm < 30 ? Math.min(24, this.wait*2) : 3; this.hold = this.wait; this.calm = 0; apply(); }
+    else if (this.fps > 57 && this.cur < this.base) { this.calm++; if (this.hold > 0) this.hold--; else { this.cur = Math.min(this.base, this.cur + 0.1); apply(); } }
+    else this.calm++;
     return this.fps;
   }
 }
