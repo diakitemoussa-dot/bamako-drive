@@ -1,0 +1,311 @@
+{
+ "original": {
+  "dossier": "data/tiles_avant_arbres",
+  "arbres_jeu": 20819,
+  "herites": 20819,
+  "nouveaux": 0,
+  "precision": {
+   "canopee_reelle": 3814,
+   "zone_osm_arboree": 580,
+   "worldcover_arbres": 1626,
+   "arbre_osm": 26,
+   "sans_raison_reelle": 14773,
+   "part_avec_raison_reelle": 0.29,
+   "herites": {
+    "canopee_reelle": 3814,
+    "zone_osm_arboree": 580,
+    "worldcover_arbres": 1626,
+    "arbre_osm": 26,
+    "sans_raison_reelle": 14773
+   },
+   "nouveaux": {
+    "canopee_reelle": 0,
+    "zone_osm_arboree": 0,
+    "worldcover_arbres": 0,
+    "arbre_osm": 0,
+    "sans_raison_reelle": 0
+   }
+  },
+  "rappel": {
+   "cimes_reelles": 11412,
+   "cimes_reelles_avec_arbre_du_jeu_a_4m": 676,
+   "part": 0.059,
+   "arbres_osm": 417,
+   "arbres_osm_a_3m": 18,
+   "part_osm": 0.043
+  },
+  "zones_osm_arborees": {
+   "bois": {
+    "zones": 15,
+    "ha": 17.5,
+    "arbres": 1307,
+    "vides": 3,
+    "arbres_par_ha": 74.7
+   },
+   "parc": {
+    "zones": 42,
+    "ha": 18,
+    "arbres": 79,
+    "vides": 27,
+    "arbres_par_ha": 4.4
+   },
+   "golf": {
+    "zones": 1,
+    "ha": 5.7,
+    "arbres": 46,
+    "vides": 0,
+    "arbres_par_ha": 8.1
+   },
+   "cimetiere": {
+    "zones": 2,
+    "ha": 2.4,
+    "arbres": 7,
+    "vides": 1,
+    "arbres_par_ha": 2.9
+   }
+  },
+  "couverture_par_cases_500m": {
+   "cases": 132,
+   "couverture_reelle_moyenne": 0.053,
+   "couverture_jeu_moyenne": 0.012,
+   "correlation": 0.122
+  }
+ },
+ "avant": {
+  "dossier": "data/tiles_avant_arbresreels",
+  "arbres_jeu": 46600,
+  "herites": 20152,
+  "nouveaux": 26448,
+  "precision": {
+   "canopee_reelle": 7174,
+   "zone_osm_arboree": 1334,
+   "worldcover_arbres": 4920,
+   "arbre_osm": 57,
+   "sans_raison_reelle": 33115,
+   "part_avec_raison_reelle": 0.289,
+   "herites": {
+    "canopee_reelle": 3594,
+    "zone_osm_arboree": 500,
+    "worldcover_arbres": 1572,
+    "arbre_osm": 26,
+    "sans_raison_reelle": 14460
+   },
+   "nouveaux": {
+    "canopee_reelle": 3580,
+    "zone_osm_arboree": 834,
+    "worldcover_arbres": 3348,
+    "arbre_osm": 31,
+    "sans_raison_reelle": 18655
+   }
+  },
+  "rappel": {
+   "cimes_reelles": 11412,
+   "cimes_reelles_avec_arbre_du_jeu_a_4m": 1262,
+   "part": 0.111,
+   "arbres_osm": 417,
+   "arbres_osm_a_3m": 43,
+   "part_osm": 0.103
+  },
+  "zones_osm_arborees": {
+   "bois": {
+    "zones": 17,
+    "ha": 18.4,
+    "arbres": 1188,
+    "vides": 3,
+    "arbres_par_ha": 64.6
+   },
+   "parc": {
+    "zones": 43,
+    "ha": 18.2,
+    "arbres": 513,
+    "vides": 5,
+    "arbres_par_ha": 28.2
+   },
+   "golf": {
+    "zones": 1,
+    "ha": 5.7,
+    "arbres": 217,
+    "vides": 0,
+    "arbres_par_ha": 38.1
+   },
+   "cimetiere": {
+    "zones": 2,
+    "ha": 2.4,
+    "arbres": 104,
+    "vides": 0,
+    "arbres_par_ha": 43.3
+   },
+   "zone_humide": {
+    "zones": 1,
+    "ha": 5.4,
+    "arbres": 131,
+    "vides": 0,
+    "arbres_par_ha": 24.3
+   }
+  },
+  "couverture_par_cases_500m": {
+   "cases": 132,
+   "couverture_reelle_moyenne": 0.053,
+   "couverture_jeu_moyenne": 0.03,
+   "correlation": 0.16
+  }
+ },
+ "apres_partiel": {
+  "dossier": "data/tiles",
+  "arbres_jeu": 17203,
+  "herites": 3337,
+  "nouveaux": 13866,
+  "precision": {
+   "canopee_reelle": 12603,
+   "zone_osm_arboree": 1212,
+   "worldcover_arbres": 2982,
+   "arbre_osm": 349,
+   "sans_raison_reelle": 57,
+   "part_avec_raison_reelle": 0.997,
+   "herites": {
+    "canopee_reelle": 1362,
+    "zone_osm_arboree": 476,
+    "worldcover_arbres": 1459,
+    "arbre_osm": 18,
+    "sans_raison_reelle": 22
+   },
+   "nouveaux": {
+    "canopee_reelle": 11241,
+    "zone_osm_arboree": 736,
+    "worldcover_arbres": 1523,
+    "arbre_osm": 331,
+    "sans_raison_reelle": 35
+   }
+  },
+  "rappel": {
+   "cimes_reelles": 11412,
+   "cimes_reelles_avec_arbre_du_jeu_a_4m": 7820,
+   "part": 0.685,
+   "arbres_osm": 418,
+   "arbres_osm_a_3m": 312,
+   "part_osm": 0.746
+  },
+  "zones_osm_arborees": {
+   "bois": {
+    "zones": 17,
+    "ha": 18.4,
+    "arbres": 1355,
+    "vides": 4,
+    "arbres_par_ha": 73.6
+   },
+   "parc": {
+    "zones": 43,
+    "ha": 18.2,
+    "arbres": 344,
+    "vides": 6,
+    "arbres_par_ha": 18.9
+   },
+   "golf": {
+    "zones": 1,
+    "ha": 5.7,
+    "arbres": 159,
+    "vides": 0,
+    "arbres_par_ha": 27.9
+   },
+   "cimetiere": {
+    "zones": 2,
+    "ha": 2.4,
+    "arbres": 34,
+    "vides": 0,
+    "arbres_par_ha": 14.2
+   },
+   "zone_humide": {
+    "zones": 1,
+    "ha": 5.4,
+    "arbres": 142,
+    "vides": 0,
+    "arbres_par_ha": 26.3
+   }
+  },
+  "couverture_par_cases_500m": {
+   "cases": 132,
+   "couverture_reelle_moyenne": 0.053,
+   "couverture_jeu_moyenne": 0.017,
+   "correlation": 0.888
+  }
+ },
+ "apres": {
+  "dossier": "data/tiles",
+  "arbres_jeu": 22939,
+  "herites": 5101,
+  "nouveaux": 17838,
+  "precision": {
+   "canopee_reelle": 11998,
+   "zone_osm_arboree": 3227,
+   "worldcover_arbres": 2692,
+   "arbre_osm": 4812,
+   "sans_raison_reelle": 210,
+   "part_avec_raison_reelle": 0.991,
+   "herites": {
+    "canopee_reelle": 1227,
+    "zone_osm_arboree": 2147,
+    "worldcover_arbres": 1224,
+    "arbre_osm": 329,
+    "sans_raison_reelle": 174
+   },
+   "nouveaux": {
+    "canopee_reelle": 10771,
+    "zone_osm_arboree": 1080,
+    "worldcover_arbres": 1468,
+    "arbre_osm": 4483,
+    "sans_raison_reelle": 36
+   }
+  },
+  "rappel": {
+   "cimes_reelles": 11412,
+   "cimes_reelles_avec_arbre_du_jeu_a_4m": 7687,
+   "part": 0.674,
+   "arbres_osm": 5958,
+   "arbres_osm_a_3m": 4298,
+   "part_osm": 0.721
+  },
+  "zones_osm_arborees": {
+   "bois": {
+    "zones": 18,
+    "ha": 18.7,
+    "arbres": 1792,
+    "vides": 4,
+    "arbres_par_ha": 95.8
+   },
+   "parc": {
+    "zones": 56,
+    "ha": 43.9,
+    "arbres": 1211,
+    "vides": 7,
+    "arbres_par_ha": 27.6
+   },
+   "golf": {
+    "zones": 1,
+    "ha": 5.7,
+    "arbres": 159,
+    "vides": 0,
+    "arbres_par_ha": 27.9
+   },
+   "cimetiere": {
+    "zones": 4,
+    "ha": 29.1,
+    "arbres": 2111,
+    "vides": 0,
+    "arbres_par_ha": 72.5
+   },
+   "zone_humide": {
+    "zones": 1,
+    "ha": 5.4,
+    "arbres": 140,
+    "vides": 0,
+    "arbres_par_ha": 25.9
+   }
+  },
+  "couverture_par_cases_500m": {
+   "cases": 132,
+   "couverture_reelle_moyenne": 0.053,
+   "couverture_jeu_moyenne": 0.018,
+   "correlation": 0.758
+  }
+ }
+}

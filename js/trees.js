@@ -3,6 +3,7 @@
 // (platane, févier, orme), squelette des branches, géométrie (écorce en tubes, cartes de feuillage) en 3 niveaux de détail.
 // Section 5 (Bamako) : matériau WebGL (le jeu New York est en WebGPU/TSL), vent, teintes sahéliennes, champ d'arbres instancié.
 import * as THREE from 'three';
+import { NONE, legacySpecies } from './tree_species.js';
 
 function mulberry32(seed) {
   let s = seed >>> 0;
@@ -410,6 +411,70 @@ const SPECIES = [
     twigs: { n: 3, t: [0.3, 1.0], angle: [0.5, 0.95], len: [1.3, 0.85], up: 0, out: 0, droop: 0.16, jitter: 0.12, segs: 2 },
     cards: { perTwig: 2, scale: [0.85, 1.1], droop: 0.4 },
     tints: [0x44622a, 0x53702e, 0x3a5724]
+  },
+  // 3 à 9 : formes ajoutées pour Bamako, construites avec le MÊME générateur (squelette tronc / branches / rameaux, cartes de feuilles du même atlas, mêmes écorces et mêmes teintes de vert que les 3 arbres d'origine)
+  { // 3: manguier : tronc court et épais, très grosse couronne ronde et dense (feuilles larges du platane)
+    name: 'mango', tile: 0,
+    trunk: { r: 0.36, top: 4.6, lean: 0.03, segs: 6 },
+    limbs: { n: 7, y: [1.8, 4.2], tilt: [0.95, 0.5], len: [3.8, 2.8], r: 0.55, up: 0.05, out: 0.04, droop: 0, jitter: 0.1, segs: 5 },
+    branches: { n: 4, t: [0.25, 0.98], angle: [0.6, 1.0], len: [0.62, 0.45], up: 0.04, out: 0.04, droop: 0.03, jitter: 0.12, segs: 4 },
+    twigs: { n: 3, t: [0.3, 1.0], angle: [0.6, 1.0], len: [1.0, 0.7], up: 0.02, out: 0, droop: 0.06, jitter: 0.12, segs: 2 },
+    cards: { perTwig: 2, scale: [0.95, 1.2], droop: 0.1 },
+    tints: [0x3c5521, 0x465f25, 0x34491d]
+  },
+  { // 4: caïlcédrat / arbre d'avenue : haut fût dégagé, couronne large et haute (feuilles de l'orme)
+    name: 'avenue', tile: 2,
+    trunk: { r: 0.34, top: 9.6, lean: 0.03, segs: 8 },
+    limbs: { n: 6, y: [5.2, 9.0], tilt: [1.0, 0.42], len: [5.4, 3.8], r: 0.6, up: 0.05, out: 0.03, droop: 0, jitter: 0.08, segs: 6 },
+    branches: { n: 4, t: [0.3, 0.98], angle: [0.55, 0.95], len: [0.55, 0.4], up: 0.04, out: 0.03, droop: 0.04, jitter: 0.1, segs: 4 },
+    twigs: { n: 3, t: [0.3, 1.0], angle: [0.55, 1.0], len: [1.2, 0.8], up: 0, out: 0, droop: 0.1, jitter: 0.12, segs: 2 },
+    cards: { perTwig: 2, scale: [0.9, 1.15], droop: 0.25 },
+    tints: [0x4f6328, 0x5b6e2d, 0x46592a]
+  },
+  { // 5: palmier (rônier / palmier à huile) : tronc fin, couronne de palmes arquées (cartes plumeuses du févier)
+    name: 'palm', noShell: true, fronds: 2.5, tile: 1,
+    trunk: { r: 0.17, top: 8.6, lean: 0.07, segs: 8 },
+    limbs: { n: 11, y: [8.2, 8.5], tilt: [1.4, 0.35], len: [3.0, 2.1], r: 0.28, up: 0.02, out: 0.03, droop: 0.28, jitter: 0.04, segs: 5 },
+    branches: { n: 2, t: [0.45, 0.98], angle: [0.9, 1.2], len: [0.22, 0.16], up: 0, out: 0, droop: 0.1, jitter: 0.05, segs: 2 },
+    twigs: { n: 1, t: [0.5, 1.0], angle: [0.6, 0.9], len: [0.5, 0.4], up: 0, out: 0, droop: 0.1, jitter: 0.05, segs: 2 },
+    cards: { perTwig: 2, scale: [1.3, 1.7], droop: 0.3 },
+    tints: [0x667f2a, 0x738a30, 0x5a7226]
+  },
+  { // 6: baobab : tronc énorme et lisse, grosses branches nues, petite couronne clairsemée
+    name: 'baobab', noShell: true, tile: 1,
+    trunk: { r: 1.15, top: 6.4, lean: 0.02, segs: 7 },
+    limbs: { n: 6, y: [5.0, 6.0], tilt: [0.95, 0.5], len: [4.0, 3.0], r: 0.4, up: 0.06, out: 0.02, droop: 0, jitter: 0.16, segs: 5 },
+    branches: { n: 4, t: [0.35, 0.98], angle: [0.55, 0.95], len: [0.55, 0.4], up: 0.04, out: 0.03, droop: 0.02, jitter: 0.14, segs: 3 },
+    twigs: { n: 3, t: [0.3, 1.0], angle: [0.55, 1.0], len: [0.9, 0.6], up: 0, out: 0, droop: 0.06, jitter: 0.12, segs: 2 },
+    cards: { perTwig: 2, scale: [1.15, 1.5], droop: 0.1 },
+    tints: [0x7b8c33, 0x8d9b3d, 0x6c7f2d]
+  },
+  { // 7: flamboyant : couronne en parasol large et plate, feuillage plumeux
+    name: 'flamboyant', tile: 1,
+    trunk: { r: 0.24, top: 4.0, lean: 0.05, segs: 6 },
+    limbs: { n: 6, y: [2.8, 3.9], tilt: [1.3, 0.95], len: [5.0, 4.4], r: 0.62, up: 0.02, out: 0.02, droop: 0, jitter: 0.12, segs: 6 },
+    branches: { n: 4, t: [0.3, 0.98], angle: [0.55, 1.0], len: [0.55, 0.4], up: 0.02, out: 0.03, droop: 0.02, jitter: 0.14, segs: 4 },
+    twigs: { n: 3, t: [0.3, 1.0], angle: [0.55, 1.0], len: [1.0, 0.65], up: 0, out: 0, droop: 0.05, jitter: 0.14, segs: 2 },
+    cards: { perTwig: 3, scale: [1.0, 1.3], droop: 0.08 },
+    tints: [0x7b8c33, 0x8d9b3d, 0x6c7f2d]
+  },
+  { // 8: eucalyptus : très haut, fût droit, couronne étroite aux rameaux pendants
+    name: 'eucalyptus', tile: 2,
+    trunk: { r: 0.21, top: 10.5, lean: 0.05, segs: 8 },
+    limbs: { n: 6, y: [4.0, 10.0], tilt: [0.5, 0.28], len: [3.4, 1.9], r: 0.5, up: 0.03, out: 0.02, droop: 0.06, jitter: 0.1, segs: 5 },
+    branches: { n: 4, t: [0.3, 1.0], angle: [0.45, 0.8], len: [0.5, 0.36], up: 0, out: 0.02, droop: 0.08, jitter: 0.1, segs: 4 },
+    twigs: { n: 3, t: [0.3, 1.0], angle: [0.45, 0.9], len: [1.2, 0.8], up: 0, out: 0, droop: 0.2, jitter: 0.12, segs: 2 },
+    cards: { perTwig: 2, scale: [0.85, 1.1], droop: 0.45 },
+    tints: [0x44622a, 0x53702e, 0x3a5724]
+  },
+  { // 9: arbuste / haie : touffe basse de feuillage
+    name: 'shrub', tile: 0,
+    trunk: { r: 0.05, top: 0.6, lean: 0.05, segs: 3 },
+    limbs: { n: 6, y: [0.2, 0.5], tilt: [1.0, 0.6], len: [1.3, 0.9], r: 0.55, up: 0.04, out: 0.02, droop: 0.02, jitter: 0.1, segs: 3 },
+    branches: { n: 2, t: [0.3, 1.0], angle: [0.6, 1.0], len: [0.5, 0.35], up: 0.02, out: 0.02, droop: 0.04, jitter: 0.1, segs: 3 },
+    twigs: { n: 3, t: [0.3, 1.0], angle: [0.6, 1.0], len: [0.55, 0.4], up: 0, out: 0, droop: 0.06, jitter: 0.1, segs: 2 },
+    cards: { perTwig: 2, scale: [0.7, 0.9], droop: 0.1 },
+    tints: [0x4f6328, 0x5b6e2d, 0x46592a]
   }
 ];
 
@@ -697,6 +762,9 @@ function placeCards(sp, branches, lod, tileMeters, rng, crown) {
     return { up, face: face.normalize() };
   };
   const size = tileMeters[sp.tile];
+  // palmes : de grandes cartes plumeuses posées le long de chaque palme (niveau 1), à plat, qui suivent son arc
+  const frond = (b, ts, k) => { for (const t of ts) { const a = along(b, t), up = a.d.clone(); let face = new V3(0, 1, 0).addScaledVector(up, -up.y); if (face.lengthSq() < 1e-3) face = new V3(1, 0, 0); face.normalize().applyAxisAngle(up, R(-0.35, 0.35)); cards.push({ at: a.p, up, face, size: size*k*R(0.92, 1.08), tile: sp.tile }); } };
+  if (sp.fronds && lod < 2) for (const b of branches) if (b.level === 1) frond(b, lod === 0 ? [0.02, 0.28, 0.54, 0.8] : [0.04, 0.5], lod === 0 ? sp.fronds : sp.fronds*1.3);
   if (lod === 0) {
     for (const b of branches) {
       if (b.level !== 3) continue;
@@ -790,7 +858,7 @@ function buildTreeGeometries(speciesIndex, variant, tileMeters) {
       .map((c) => ({ ...c, mirror: rng() < 0.5, random: rng() }))
       .filter((_, i) => i % 2 === 0);
     for (const c of cards) addCard(gb, c.at, c.up, c.face, c.size, c.tile, c.mirror, c.random, crown);
-    for (const c of canopyCards) addCard(gb, c.at, c.up, c.face, c.size, c.tile, c.mirror, c.random, crown);
+    if (!(sp.noShell && lod < 2)) for (const c of canopyCards) addCard(gb, c.at, c.up, c.face, c.size, c.tile, c.mirror, c.random, crown);   // sans « coque » de feuillage de remplissage pour les formes à couronne ajourée (palmier, baobab, parasol)
     const g = gb.build();
     g.userData = { species: sp.name, variant, lod, cards: cards.length + canopyCards.length, triangles: gb.idx.length / 3 };
     geos[lod] = g;
@@ -806,13 +874,12 @@ function buildTreeGeometries(speciesIndex, variant, tileMeters) {
 // =====================================================================================================================
 const NEAR = 70, MID = 240, NEAR_MAX = 160;
 // teintes sahéliennes : manguier (vert sombre), neem (vert vif), caïlcédrat (vert olive), un peu poussiéreuses
-const BKO_TINTS = [[0x3c5521, 0x465f25, 0x34491d], [0x667f2a, 0x738a30, 0x5a7226], [0x4f6328, 0x5b6e2d, 0x46592a]];
-const SHARE = [0.45, 0.35, 0.2];
+const BKO_TINTS = SPECIES.map((sp, i) => i === 0 ? [0x3c5521, 0x465f25, 0x34491d] : i === 1 ? [0x667f2a, 0x738a30, 0x5a7226] : i === 2 ? [0x4f6328, 0x5b6e2d, 0x46592a] : sp.tints);   // les 3 d'origine gardent leurs teintes sahéliennes
 let SHARED = null;
 function shared() {
   if (SHARED) return SHARED;
   const { texture, tileMeters } = createLeafAtlas();
-  const geos = [0, 1, 2].map((s) => buildTreeGeometries(s, 0, tileMeters).map((g) => { g.setAttribute('tuv', g.attributes.uv); g.deleteAttribute('uv'); return g; }));
+  const geos = SPECIES.map((_, s) => buildTreeGeometries(s, 0, tileMeters).map((g) => { g.setAttribute('tuv', g.attributes.uv); g.deleteAttribute('uv'); return g; }));
   const dims = geos.map((l) => { const b = l[0].boundingBox; return { h: b.max.y, w: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) }; });
   return (SHARED = { texture, geos, dims, uTime: { value: 0 } });
 }
@@ -867,45 +934,65 @@ function treeDepthMaterial() {
   m.customProgramCacheKey = () => 'bkoTreeDepth'; return m;
 }
 
+// =====================================================================================================================
+// 6. CHAMP D'ARBRES : tous les arbres (d'origine, d'après OpenStreetMap / canopée réelle) sont dessinés avec le MÊME rendu, celui des arbres de New York
+//    (mêmes cartes de feuilles, même matériau, même vent, mêmes teintes). L'espèce vient de la dalle (js/tree_species.js) ; les arbres d'origine gardent la répartition d'origine
+//    entre les 3 espèces de New York. Plafond d'arbres dessinés et distances selon le palier de qualité (js/quality.js).
+// =====================================================================================================================
+const NSP = SPECIES.length, FARCUT = { 9: true };   // arbustes : pas dessinés au-delà de MID
+// pour limiter les appels de dessin : aux niveaux de détail moyen et lointain, des espèces de silhouette proche partagent la même géométrie (celle d'une espèce voisine, remise à l'échelle) ;
+// au détail complet chaque espèce a sa propre géométrie. Seules les 5 espèces courantes portent une ombre.
+const GEO = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 0, 2, 5, 6, 0, 8, 9], [0, 1, 2, 0, 2, 5, 0, 0, 8, 9]], CASTS = [true, true, true, true, true, false, false, true, false, false];
 export class TreeField {
   constructor(scene, prof) {
     this.S = shared(); this.scene = scene; this.shadows = !!prof.shadows; this.mat = treeMaterial(); this.depth = treeDepthMaterial();
-    this.n = 0; this.mtx = new Float32Array(0); this.dat = new Float32Array(0); this.sp = new Uint8Array(0); this.pos = new Float32Array(0); this.px = this.pz = 1e9; this.meshes = [[], [], []];
+    this.near = prof.treeNear || NEAR; this.far = prof.treeFar || (prof.fogFar ? prof.fogFar*1.05 : 600); this.max = prof.maxTrees || 1e9;   // paliers de qualité : distance du détail complet, distance de dessin, plafond d'arbres dessinés
+    this.n = 0; this.mtx = new Float32Array(0); this.dat = new Float32Array(0); this.sp = new Uint8Array(0); this.pos = new Float32Array(0); this.px = this.pz = 1e9; this.meshes = []; for (let s = 0; s < NSP; s++) this.meshes.push([null, null, null]);
+    this.drawn = 0;
+    const D = this.S.dims; this.rat = GEO.map(g => g.map((q, s) => [D[s].w/D[q].w, D[s].h/D[q].h]));   // rapport d'échelle (largeur, hauteur) entre l'espèce et la géométrie qui la représente
   }
-  /** arbres : tableau plat [x, y, z, hauteur du tronc, hauteur de la couronne, rayon de la couronne] x n */
-  setTrees(a, n) {
+  /** arbres : tableau plat [x, y, z, hauteur du tronc, hauteur de la couronne, rayon de la couronne] x n ; sp = espèce par arbre (Uint8Array, 255 = répartition d'origine) */
+  setTrees(a, n, sps) {
     const S = this.S, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
     if (this.sp.length < n) { this.mtx = new Float32Array(n*16 + 1600); this.dat = new Float32Array(n*4 + 400); this.sp = new Uint8Array(n + 100); this.pos = new Float32Array(n*2 + 200); }
-    const cnt = [0, 0, 0];
+    const cnt = new Array(NSP).fill(0);
     for (let k = 0; k < n; k++) {
       const x = a[k*6], y = a[k*6 + 1], z = a[k*6 + 2], H = a[k*6 + 3] + a[k*6 + 4], R = a[k*6 + 5];
       const h1 = Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1, h2 = Math.abs(Math.sin(x*39.346 + z*11.135)*24634.6345) % 1, h3 = Math.abs(Math.sin(x*73.156 + z*52.235)*12345.6789) % 1;
-      const s = h1 < SHARE[0] ? 0 : h1 < SHARE[0] + SHARE[1] ? 1 : 2, D = S.dims[s];
-      const sy = Math.max(0.35, Math.min(1.1, H/D.h)), sx = Math.max(sy*0.75, Math.min(sy*1.35, 2*R/D.w));
+      let s = sps ? sps[k] : NONE; if (s === NONE) s = legacySpecies(0, 0, 0, x, z); if (s >= NSP) s = NSP - 1;
+      const D = S.dims[s], sy = Math.max(0.35, Math.min(1.7, H/D.h)), sx = Math.max(sy*0.75, Math.min(sy*1.35, 2*R/D.w));
       Q.setFromAxisAngle(Y, h2*6.2832); V.set(x, y, z); Sc.set(sx, sy, sx*(0.9 + 0.2*h3)); M.compose(V, Q, Sc); M.toArray(this.mtx, k*16);
       C.setHex(BKO_TINTS[s][(h3*2.999) | 0]).multiplyScalar(0.85 + h2*0.3); this.dat[k*4] = C.r; this.dat[k*4 + 1] = C.g; this.dat[k*4 + 2] = C.b; this.dat[k*4 + 3] = s + h2*0.999;
       this.sp[k] = s; this.pos[k*2] = x; this.pos[k*2 + 1] = z; cnt[s]++;
     }
     this.n = n;
-    for (let s = 0; s < 3; s++) for (let l = 0; l < 3; l++) {   // un InstancedMesh par (espèce, niveau de détail)
-      const need = l === 0 ? Math.min(cnt[s], NEAR_MAX) + 8 : cnt[s] + 8, old = this.meshes[s][l];
-      if (old && old.instanceMatrix.count >= need) continue;
+    const cap = Math.max(40, Math.round(NEAR_MAX*(this.near/NEAR)**2));   // arbres au détail complet par espèce
+    for (let l = 0; l < 3; l++) for (let g = 0; g < NSP; g++) {   // un InstancedMesh par (géométrie, niveau de détail)
+      let tot = 0; for (let s = 0; s < NSP; s++) if (GEO[l][s] === g) tot += cnt[s];
+      const need = l === 0 ? Math.min(tot, cap) + 8 : tot + 8, old = this.meshes[g][l];
+      if (!tot && !old) continue; if (old && old.instanceMatrix.count >= need) continue;
       if (old) { this.scene.remove(old); old.dispose(); }
-      const m = new THREE.InstancedMesh(S.geos[s][l], this.mat, Math.ceil(need*1.25)); m.frustumCulled = false; m.count = 0;
+      const m = new THREE.InstancedMesh(S.geos[g][l], this.mat, Math.ceil(need*1.25)); m.frustumCulled = false; m.count = 0;
       m.geometry.setAttribute('aTreeData', new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*4), 4)); m.treeData = m.geometry.attributes.aTreeData;
-      m.castShadow = this.shadows && l === 0; m.receiveShadow = l < 2; m.customDepthMaterial = this.depth; this.scene.add(m); this.meshes[s][l] = m;
+      m.castShadow = this.shadows && l === 0 && CASTS[g]; m.receiveShadow = l < 2; m.customDepthMaterial = this.depth; this.scene.add(m); this.meshes[g][l] = m;
     }
     this.px = this.pz = 1e9;
   }
   update(x, z) {
     this.S.uTime.value = (performance.now()/1000) % 3600; if ((x - this.px)**2 + (z - this.pz)**2 < 225) return; this.px = x; this.pz = z;   // répartition refaite tous les 15 m
-    const ms = this.meshes, c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], N2 = NEAR*NEAR, M2 = MID*MID;
-    for (let k = 0; k < this.n; k++) {
-      const s = this.sp[k], d2 = (this.pos[k*2] - x)**2 + (this.pos[k*2 + 1] - z)**2; let l = d2 < N2 ? 0 : d2 < M2 ? 1 : 2;
+    const ms = this.meshes, c = ms.map(() => [0, 0, 0]), N2 = this.near*this.near, M2 = MID*MID, n = this.n; let F2 = this.far*this.far;
+    if (n > this.max) { const d = new Float32Array(n); let m = 0; for (let k = 0; k < n; k++) { const q = (this.pos[k*2] - x)**2 + (this.pos[k*2 + 1] - z)**2; if (q < F2) d[m++] = q; } if (m > this.max) { const e = d.subarray(0, m).sort(); F2 = e[this.max - 1] + 1e-3; } }   // plafond : on garde les plus proches
+    let drawn = 0;
+    for (let k = 0; k < n; k++) {
+      const s = this.sp[k], d2 = (this.pos[k*2] - x)**2 + (this.pos[k*2 + 1] - z)**2; if (d2 > F2) continue; let l = d2 < N2 ? 0 : d2 < M2 ? 1 : 2;
+      if (l === 2 && FARCUT[s]) continue;
       if (l === 0 && c[s][0] >= ms[s][0].instanceMatrix.count) l = 1;
-      const m = ms[s][l], i = c[s][l]; if (i >= m.instanceMatrix.count) continue; c[s][l]++;
-      m.instanceMatrix.array.set(this.mtx.subarray(k*16, k*16 + 16), i*16); m.treeData.array.set(this.dat.subarray(k*4, k*4 + 4), i*4);
+      const g = GEO[l][s], m = ms[g][l], i = c[g][l]; if (!m || i >= m.instanceMatrix.count) continue; c[g][l]++; drawn++;
+      const A = m.instanceMatrix.array, o = i*16; A.set(this.mtx.subarray(k*16, k*16 + 16), o);
+      if (g !== s) { const [rw, rh] = this.rat[l][s]; A[o] *= rw; A[o + 1] *= rw; A[o + 2] *= rw; A[o + 4] *= rh; A[o + 5] *= rh; A[o + 6] *= rh; A[o + 8] *= rw; A[o + 9] *= rw; A[o + 10] *= rw; }   // remise à l'échelle de la géométrie partagée
+      m.treeData.array.set(this.dat.subarray(k*4, k*4 + 4), i*4);
     }
-    for (let s = 0; s < 3; s++) for (let l = 0; l < 3; l++) { const m = ms[s][l]; if (!m) continue; m.count = c[s][l]; m.instanceMatrix.needsUpdate = true; m.treeData.needsUpdate = true; }
+    this.drawn = drawn;
+    for (let s = 0; s < ms.length; s++) for (let l = 0; l < 3; l++) { const m = ms[s][l]; if (!m) continue; m.count = c[s][l]; m.instanceMatrix.needsUpdate = true; m.treeData.needsUpdate = true; }
   }
 }

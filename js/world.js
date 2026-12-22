@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { gunzipSync } from 'fflate';
 import { TreeField } from './trees.js';
+import { dims, trunkRadius, legacySpecies, NONE } from './tree_species.js';
 
 const HASH = 'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }';
 // eau : bruit de valeur + somme de vagues directionnelles (gradient analytique) -> normale perturbee, reflet du ciel (Fresnel), eclat du soleil, turbidite du Niger
@@ -459,6 +460,14 @@ export class World {
       const m = new THREE.Mesh(g, this.kmat); m.position.set(head.ox, 0, head.oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = this.q.shadows; this.group.add(m); t.meshes.push(m);
     }
     t.trees = head.nt ? new Float32Array(buf.slice(base + off.trees, base + off.trees + head.nt*24)) : null; t.nt = head.nt;
+    t.tsp = null;
+    if (head.ntn && off.tn !== undefined) {   // arbres issus de données réelles (tools/arbres_reels.mjs), 8 octets chacun : x, z, y (int16 : 5 cm, 5 cm, 1 cm), octet d'espèce (quartet bas = espèce, quartet haut = classe de taille mesurée), graine (la graine sert aussi de rang : seuls les premiers % sont gardés selon le palier de qualité)
+      const nn = head.ntn, dvt = new DataView(buf, base + off.tn, nn*8), keep = Math.round((this.q.newTrees ?? 1)*256), old = head.nt || 0, tr = new Float32Array((old + nn)*6), sp = new Uint8Array(old + nn).fill(NONE); if (old) tr.set(t.trees); let m = old;
+      for (let k = 0; k < nn; k++) { const seed = dvt.getUint8(k*8 + 7); if (seed >= keep) continue; const x = dvt.getInt16(k*8, true)*0.05, z = dvt.getInt16(k*8 + 2, true)*0.05, y = dvt.getInt16(k*8 + 4, true)*0.01, sb = dvt.getUint8(k*8 + 6), s = sb & 15, d = dims(s, seed, x + t.ox, z + t.oz, sb >> 4);
+        tr[m*6] = x; tr[m*6 + 1] = y; tr[m*6 + 2] = z; tr[m*6 + 3] = d.th; tr[m*6 + 4] = d.ch; tr[m*6 + 5] = d.R; sp[m] = s; m++; }
+      t.trees = tr.subarray(0, m*6); t.nt = m; t.tsp = sp.subarray(0, m);
+    }
+    if (t.nt) { if (!t.tsp) t.tsp = new Uint8Array(t.nt).fill(NONE); const T = t.trees; for (let k = 0; k < t.nt; k++) if (t.tsp[k] === NONE) t.tsp[k] = legacySpecies(T[k*6 + 3], T[k*6 + 4], T[k*6 + 5], T[k*6] + head.ox, T[k*6 + 2] + head.oz); }   // espèce définitive de chaque arbre (rendu et collider)
     t.cols = head.nc ? new Float32Array(buf.slice(base + off.cols, base + off.cols + head.nc*20)) : null; t.nc = head.nc || 0;
     t.lamps = head.nl ? new Float32Array(buf.slice(base + off.lamps, base + off.lamps + head.nl*12)) : null; t.nl = head.nl;
     t.h0 = new Int16Array(buf.slice(base + off.h0, base + off.h0 + 101*101*2)); t.h1 = head.h1 ? new Int16Array(buf.slice(base + off.h1, base + off.h1 + 101*101*2)) : null;
@@ -468,6 +477,12 @@ export class World {
   }
   _dispose(t) { for (const m of t.meshes) { this.group.remove(m); m.geometry.dispose(); } }
   _rebuildInstances() {
+    if (this.treeField) {   // arbres : tableau plat de toutes les tuiles chargées (+ espèces) pour TreeField (l'ancien système cônes/troncs ci-dessous ne sert que de repli)
+      let n = 0; for (const t of this.tiles.values()) n += t.nt || 0;
+      const A = this._treeBuf && this._treeBuf.length >= n*6 ? this._treeBuf : (this._treeBuf = new Float32Array(n*6 + 600)), SP = this._treeSp && this._treeSp.length >= n ? this._treeSp : (this._treeSp = new Uint8Array(n + 100)); let j = 0;
+      for (const t of this.tiles.values()) { if (!t.trees) continue; const T = t.trees; for (let k = 0; k < t.nt; k++, j++) { const o = k*6; A[j*6] = T[o] + t.ox; A[j*6 + 1] = T[o + 1]; A[j*6 + 2] = T[o + 2] + t.oz; A[j*6 + 3] = T[o + 3]; A[j*6 + 4] = T[o + 4]; A[j*6 + 5] = T[o + 5]; SP[j] = t.tsp ? t.tsp[k] : NONE; } }
+      this.treeField.setTrees(A, j, SP); this.version++; if (this.onTilesChanged) this.onTilesChanged(); return;
+    }
     let n = 0; for (const t of this.tiles.values()) n += t.nt || 0;
     const cap = Math.min(n, this.q.maxTrees); if (cap > this.trunks.instanceMatrix.count) {
       for (const k of ['trunks', 'crowns']) { const old = this[k]; this.scene.remove(old); const m = new THREE.InstancedMesh(old.geometry, old.material, Math.ceil(cap*1.3) + 200); m.frustumCulled = false; m.castShadow = m.receiveShadow = !!this.q.shadows; this.scene.add(m); this[k] = m; }
@@ -562,7 +577,7 @@ export class World {
     const seen = new Set();
     for (const [dx, dz] of [[0, 0], [rad, 0], [-rad, 0], [0, rad], [0, -rad]]) { const t = this.tileAt(x + dx, z + dz); if (!t || seen.has(t)) continue; seen.add(t);
       if (t.cols) for (let k = 0; k < t.nc; k++) { const cx = t.cols[k*5] + t.ox, cz = t.cols[k*5 + 1] + t.oz; if (Math.abs(cx - x) < rad && Math.abs(cz - z) < rad) { const cr = t.cols[k*5 + 2]; fn(cx, cz, cr === 0.5 ? 0.85 : cr, t.cols[k*5 + 3], t.cols[k*5 + 4]); } }
-      if (t.trees) for (let k = 0; k < t.nt; k++) { const cx = t.trees[k*6] + t.ox, cz = t.trees[k*6 + 2] + t.oz; if (Math.abs(cx - x) < rad && Math.abs(cz - z) < rad) fn(cx, cz, 0.28, t.trees[k*6 + 1], t.trees[k*6 + 1] + t.trees[k*6 + 3]); } }
+      if (t.trees) for (let k = 0; k < t.nt; k++) { const cx = t.trees[k*6] + t.ox, cz = t.trees[k*6 + 2] + t.oz; if (Math.abs(cx - x) < rad && Math.abs(cz - z) < rad) { const tr = t.tsp ? trunkRadius(t.tsp[k]) : 0.28; if (tr > 0) fn(cx, cz, tr, t.trees[k*6 + 1], t.trees[k*6 + 1] + t.trees[k*6 + 3]); } } }   // rayon de tronc selon l'espèce (palmier fin, baobab énorme ; arbustes sans collider)
     if (this.extraCols) for (const c of this.extraCols) if (Math.abs(c[0] - x) < rad && Math.abs(c[1] - z) < rad) fn(c[0], c[1], c[2], c[3], c[4]);
   }
   allLamps(out) { out.length = 0; for (const t of this.tiles.values()) if (t.lamps) for (let k = 0; k < t.nl; k++) out.push(t.lamps[k*3] + t.ox, t.lamps[k*3 + 1], t.lamps[k*3 + 2] + t.oz); return out; }

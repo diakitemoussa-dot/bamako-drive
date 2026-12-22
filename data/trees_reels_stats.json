@@ -1,0 +1,56 @@
+{
+ "date": "2026-12-22T14:09:28.268Z",
+ "arbres_hérités_gardés": 5101,
+ "nouveaux_arbres": 17838,
+ "par_source": {
+  "rejet_cime": 3536,
+  "osm": 4341,
+  "cime": 10679,
+  "cime_decalee": 5264,
+  "cime_divisee": 3218,
+  "haie": 191,
+  "zone_osm": 1063,
+  "worldcover_buissons": 336,
+  "worldcover_arbres": 1228
+ },
+ "zones_osm_par_type": {
+  "bois": 390,
+  "parc": 294,
+  "golf": 32,
+  "cimetiere": 230,
+  "zone_humide": 117
+ },
+ "par_espèce": {
+  "platane": 1101,
+  "févier": 707,
+  "orme": 448,
+  "manguier": 8370,
+  "caïlcédrat": 1992,
+  "palmier": 1199,
+  "baobab": 24,
+  "flamboyant": 1812,
+  "eucalyptus": 890,
+  "arbuste": 1295,
+  "bougainvillier": 0
+ },
+ "heritage": {
+  "total": 20152,
+  "gardes_zone_osm": 2934,
+  "gardes_worldcover": 1397,
+  "gardes_canopee": 770,
+  "remplaces_par_cime": 2143,
+  "supprimes_sans_arbre_reel": 12587,
+  "supprimes_position_invalide": 321
+ },
+ "ratio": {
+  "individuels_reels": 15211,
+  "complement_densite_reelle": 2627,
+  "part_individuels_reels": 0.853,
+  "part_complement": 0.147,
+  "inventes": 0
+ },
+ "taille_dalles_ko": {
+  "avant": 12803,
+  "apres": 12801
+ }
+}
