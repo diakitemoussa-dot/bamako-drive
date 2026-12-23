@@ -26,7 +26,8 @@ export class HeroModel {
       this.actions[c.name] = this.mixer.clipAction(clip);
     }
     // pose procédurale (assise + bras tendu vers la poignée), appliquée après le mixer : sit / reach 0..1 ; rx : côté du bras (x du modèle : +1 = gauche du personnage), rz : avant (+) ou arrière (-)
-    this.pose = { sit: 0, reach: 0, rx: 1, rz: 0.7 }; this.B = {}; this.model.traverse(o => { if (o.isBone) this.B[o.name.replace('mixamorig', '')] = o; });
+    this.pose = { sit: 0, reach: 0, rx: 1, rz: 0.7, grip: 0, lean: 0, legx: 0.14, up: [0.3, -0.45, 0.8], fo: [0.2, -0.35, 0.9] };   // grip : les deux mains sur le guidon / le volant (up : bras, fo : avant-bras ; x > 0 = vers l'extérieur) ; lean : buste penché en avant (rad) ; legx : écart des cuisses
+    this.B = {}; this.model.traverse(o => { if (o.isBone) this.B[o.name.replace('mixamorig', '')] = o; });
     const mats = new Set(); this.model.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) mats.add(m); }); this.materials = [...mats];   // matériaux du personnage (restylage : style_flat.js)
     this.actions.Jump_Over_Obstacle_2 && (this.actions.Jump_Over_Obstacle_2.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true);
   }
@@ -38,7 +39,7 @@ export class HeroModel {
     if (this.cur) this.cur.crossFadeTo(a, fade, false);
     this.cur = a;
   }
-  tick(dt) { this.mixer.update(dt); const p = this.pose; if (p.sit > 0.001 || p.reach > 0.001) this._applyPose(p); }
+  tick(dt) { this.mixer.update(dt); const p = this.pose; if (p.sit > 0.001 || p.reach > 0.001 || p.grip > 0.001) this._applyPose(p); }
   /** oriente l'os vers la direction (repère du modèle) avec le poids w, sans connaître les axes locaux du squelette */
   _aim(name, childName, x, y, z, w) {
     const b = this.B[name], c = this.B[childName]; if (!b || !c || w <= 0.001) return;
@@ -50,7 +51,9 @@ export class HeroModel {
     this.model.updateMatrixWorld(true); this.model.getWorldQuaternion(_qm); const h = this.B.Hips, S = p.sit, R = p.reach;
     if (S > 0.001 && h) { h.getWorldPosition(_a); _b.set(0, -SIT_DROP*S, 0).applyQuaternion(_qm); _a.add(_b); h.position.copy(h.parent.worldToLocal(_a)); h.updateMatrixWorld(true); }
     if (S > 0.001) for (const k of ['Left', 'Right']) { const o = k === 'Left' ? 1 : -1;
-      this._aim(k + 'UpLeg', k + 'Leg', 0.14*o, -0.04, 1, S); this._aim(k + 'Leg', k + 'Foot', 0, -1, 0.12, S); this._aim(k + 'Foot', k + 'ToeBase', 0, -0.3, 1, S); }
+      this._aim(k + 'UpLeg', k + 'Leg', p.legx*o, -0.04, 1, S); this._aim(k + 'Leg', k + 'Foot', 0, -1, 0.12, S); this._aim(k + 'Foot', k + 'ToeBase', 0, -0.3, 1, S); }
+    if (p.lean > 0.001) { const c = Math.cos(p.lean), n = Math.sin(p.lean); this._aim('Spine', 'Spine1', 0, c, n, 1); this._aim('Spine1', 'Spine2', 0, c, n, 1); this._aim('Spine2', 'Neck', 0, c, n, 1); this._aim('Neck', 'Head', 0, 1, 0.12, 1); }
+    if (p.grip > 0.001) for (const k of ['Left', 'Right']) { const o = k === 'Left' ? 1 : -1; this._aim(k + 'Arm', k + 'ForeArm', o*p.up[0], p.up[1], p.up[2], p.grip); this._aim(k + 'ForeArm', k + 'Hand', o*p.fo[0], p.fo[1], p.fo[2], p.grip); }
     if (R > 0.001) { const k = p.rx > 0 ? 'Left' : 'Right', x = p.rx*0.6; this._aim(k + 'Arm', k + 'ForeArm', x, -0.2, p.rz, R); this._aim(k + 'ForeArm', k + 'Hand', x, -0.15, p.rz, R); }
   }
   dispose() { this.mixer.stopAllAction(); this.root.removeFromParent(); }

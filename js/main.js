@@ -17,6 +17,7 @@ import { Radio } from './radio.js';
 import { Bats } from './bats.js';
 import { Missions } from './missions/engine.js';
 import { Signal } from './signal.js';
+import { Cockpit, cockpitEye } from './cockpit.js';   // vue cabine (touche C) : tableau de bord, volant et mains qui tournent, compteur...
 import { addLandmarks } from './landmarks.js';
 import { Police } from './police.js';
 import { CityAmbience } from './ambience.js';
@@ -49,7 +50,7 @@ let foot = null, roadGen = null, toon = null, renderer, scene, camera, world, at
 function createRenderer() {
   if (renderer) renderer.dispose();
   renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: prof.antialias, powerPreference: 'high-performance', alpha: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, prof.pixelRatio)); renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = prof.shadows; renderer.shadowMap.type = prof === PROFILES.low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, prof.pixelRatio)); renderer.setSize(innerWidth, innerHeight, false); renderer.localClippingEnabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = prof.shadows; renderer.shadowMap.type = prof === PROFILES.low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   flatRenderer(renderer);
   { const tq = new URLSearchParams(location.search).get('toon'); toon = null; if ((tq !== '0' && !FLAT) || tq === '1') import('./toon.js').then(m => { toon = new m.Toon(renderer, prof.antialias ? 4 : 0); }).catch(e => console.warn('toon indisponible', e)); }   // style dessin animé
 }
@@ -119,15 +120,17 @@ function updateNightLights(dt) {
   if (traffic) traffic.setNight(k);
 }
 // ---------------- camera ----------------
+let cockpit = null, curInp = null;   // cockpit : intérieur de la voiture du joueur (js/cockpit.js) ; curInp : dernières entrées lues
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camYaw = 0, shake = 0, fovCur = 64, lookYaw = 0, lookPitch = 0, lookIdle = 0;
 function updateCamera(dt) {
-  if (foot && foot.on) { foot.camera(dt, camera); camPos.copy(camera.position); player.car.parts.visible = true; return; }
+  if (foot && foot.on) { foot.camera(dt, camera); camPos.copy(camera.position); player.car.parts.visible = true; if (cockpit) cockpit.update(dt, { on: false }); if (camera.near !== 0.4) { camera.near = 0.4; camera.updateProjectionMatrix(); } return; }
   const p = player, speed = p.speed, back = [Math.cos(p.yaw), Math.sin(p.yaw)];
   camYaw += ((Math.hypot(p.vx, p.vz) > 4 && p.vf > 0 ? Math.atan2(p.vz*0.35 + back[1]*0.65*Math.hypot(p.vx, p.vz), p.vx*0.35 + back[0]*0.65*Math.hypot(p.vx, p.vz)) : p.yaw) - camYaw + Math.PI*3) % (Math.PI*2) - Math.PI;
   const cy = p.yaw + 0; const mode = state.cam; let tx, ty, tz, lx, ly, lz;
   const fx = Math.cos(cy), fz = Math.sin(cy), tall = p.kind === 'truck' ? 1.5 : p.kind === 'sotrama' ? 0.8 : 0;
   if (mode === 0) { const d = 7.2 + speed*0.035 + p.len*0.25, h = 2.7 + tall + speed*0.006; tx = p.x - fx*d; tz = p.z - fz*d; ty = p.y + h; lx = p.x + fx*6; lz = p.z + fz*6; ly = p.y + 1.1; }
-  else if (mode === 1) { const hx = p.kind === 'moto' ? -0.2 : 0.35, hy = p.kind === 'truck' ? 2.55 : p.kind === 'sotrama' ? 1.9 : p.kind === 'moto' ? 1.5 : p.kind === 'suv' || p.kind === 'pickup' ? 1.55 : 1.22; tx = p.x + fx*hx; tz = p.z + fz*hx; ty = p.y + hy; lx = p.x + fx*30; lz = p.z + fz*30; ly = p.y + hy - 0.1; }
+  else if (mode === 1) { const E = cockpit && cockpit.ok ? cockpit.eye : null, hx = E ? E[0] : p.K.cam ? p.K.cam[0] : p.kind === 'moto' ? -0.2 : 0.35, hy = E ? E[1] : p.K.cam ? p.K.cam[1] : p.kind === 'truck' ? 2.55 : p.kind === 'sotrama' ? 1.9 : p.kind === 'moto' ? 1.5 : p.kind === 'suv' || p.kind === 'pickup' ? 1.55 : 1.22, hz = E ? E[2] : 0;   // yeux du conducteur (cockpit) : à sa place dans l'habitacle, pas au centre
+    tx = p.x + fx*hx - fz*hz; tz = p.z + fz*hx + fx*hz; ty = p.y + hy; lx = tx + fx*30; lz = tz + fz*30; ly = ty - 30*Math.tan(E ? cockpit.pitch : 0.0033); }
   else { const d = 14 + speed*0.08; tx = p.x - fx*d; tz = p.z - fz*d; ty = p.y + 8 + speed*0.03; lx = p.x + fx*4; lz = p.z + fz*4; ly = p.y + 0.5; }
   { const L = input.look; if (L.on) { lookYaw += L.x*dt*2.4; lookPitch = Math.max(-0.12, Math.min(1.05, lookPitch + L.y*dt*1.2)); lookIdle = 0; } else { lookIdle += dt; if (lookIdle > 1.4) { const r = 1 - Math.exp(-dt*3); lookYaw -= Math.atan2(Math.sin(lookYaw), Math.cos(lookYaw))*r; lookPitch -= lookPitch*r; if (Math.abs(lookYaw) < 0.004 && Math.abs(lookPitch) < 0.004) lookYaw = lookPitch = 0; } }
     if (lookYaw || lookPitch) { const c = Math.cos(lookYaw), sn = Math.sin(lookYaw);
@@ -136,7 +139,9 @@ function updateCamera(dt) {
   const k = mode === 1 ? 1 : 1 - Math.exp(-dt*(mode === 0 ? 5.5 : 4)); camPos.x += (tx - camPos.x)*k; camPos.y += (ty - camPos.y)*k; camPos.z += (tz - camPos.z)*k; camLook.x += (lx - camLook.x)*(mode === 1 ? 1 : k*1.4); camLook.y += (ly - camLook.y)*(mode === 1 ? 1 : k*1.4); camLook.z += (lz - camLook.z)*(mode === 1 ? 1 : k*1.4);
   const g = world.ground(camPos.x, camPos.z, p.y); if (g !== null && camPos.y < g + 0.7) camPos.y = g + 0.7;
   if (shake > 0) { shake -= dt; camera.position.set(camPos.x + (Math.random() - 0.5)*shake*0.6, camPos.y + (Math.random() - 0.5)*shake*0.4, camPos.z + (Math.random() - 0.5)*shake*0.6); } else camera.position.copy(camPos);
-  camera.lookAt(camLook); const fov = 62 + Math.min(speed, 55)*0.38 + (mode === 1 ? 6 : 0); fovCur += (fov - fovCur)*Math.min(1, dt*3); if (Math.abs(camera.fov - fovCur) > 0.05) { camera.fov = fovCur; camera.updateProjectionMatrix(); }
+  camera.lookAt(camLook); const cp = mode === 1 && !!cockpit && cockpit.ok; if (cp && p.kind === 'moto') camera.rotateZ(-p.lean*0.6);   // moto : la caméra penche un peu avec la moto
+  const fov = cp ? cockpit.fov + Math.min(speed, 55)*0.12 : 62 + Math.min(speed, 55)*0.38 + (mode === 1 ? 6 : 0), nr = cp ? 0.15 : 0.4; fovCur += (fov - fovCur)*Math.min(1, dt*3); if (Math.abs(camera.fov - fovCur) > 0.05 || camera.near !== nr) { camera.fov = fovCur; camera.near = nr; camera.updateProjectionMatrix(); }   // cabine : champ stable, plan proche rapproché (volant et mains à ~50 cm)
+  if (cockpit) cockpit.update(dt, { on: cp, camera, night: lightK(), inp: curInp, signal, lights: state.lights === null ? lightK() > 0.35 : state.lights });
   player.car.parts.visible = !(mode === 1 && p.kind !== 'moto' && false);
 }
 
@@ -219,8 +224,8 @@ async function begin() {
   const sp = startPos(); world.update(sp.x, sp.z, true);
   await new Promise(res => { const t0 = performance.now(); const chk = () => { const loaded = world.tiles.size, want = Math.min(4, world.index.size); if ((world.tileAt(sp.x, sp.z) && world.loading.size === 0) || performance.now() - t0 > 12000) res(); else setTimeout(chk, 80); }; chk(); });
   if (foot && foot.on) foot.reset();   // nouvelle partie lancée depuis le menu alors qu'on était à pied : on abandonne proprement le mode à pied (sinon le joueur reste à pied loin de sa nouvelle voiture)
-  if (player) { scene.remove(player.car.root); }
-  const cols = models.kinds[sel.car].colors, color = cols[sel.ci % cols.length]; const g = world.ground(sp.x, sp.z, null) ?? 20; player = new Player(models, world, sel.car, color, { x: sp.x, y: g, z: sp.z }, sp.yaw); scene.add(player.car.root); player.onCrash = (v) => { shake = Math.min(0.6, v*0.04); sound.crash(v); penalty(Math.min(8, Math.round(v*0.6)), 'Collision'); if (missions) missions.onCrash(v); if (police) police.noteCrash(); };
+  if (player) { scene.remove(player.car.root); } if (cockpit) { cockpit.dispose(); cockpit = null; }
+  const cols = models.kinds[sel.car].colors, color = cols[sel.ci % cols.length]; const g = world.ground(sp.x, sp.z, null) ?? 20; player = new Player(models, world, sel.car, color, { x: sp.x, y: g, z: sp.z }, sp.yaw); scene.add(player.car.root); cockpit = new Cockpit(scene, player, color); player.onCrash = (v) => { shake = Math.min(0.6, v*0.04); sound.crash(v); penalty(Math.min(8, Math.round(v*0.6)), 'Collision'); if (missions) missions.onCrash(v); if (police) police.noteCrash(); };
   player.car.setPose(sp.x, g, sp.z, sp.yaw, 0, 0); camPos.set(sp.x - Math.cos(sp.yaw)*8, g + 4, sp.z - Math.sin(sp.yaw)*8); camLook.set(sp.x, g + 1, sp.z); camYaw = sp.yaw;
   if (sel.time === 'auto') { atmo.hours = 9.5; atmo.auto = true; } else if (sel.time === 'reel') { atmo.hours = bamakoHours(); atmo.auto = false; } else { atmo.setPreset(sel.time); }
   atmo.update(0, new THREE.Vector3(sp.x, g, sp.z)); state.lights = null; state.score = 100; $('scoreVal').textContent = 100;
@@ -431,7 +436,7 @@ function frame(now) {
   if (state.running && !state.paused) {
     const e = input.takeEdges(); if (e.pause) pause(true); if (e.cam) state.cam = (state.cam + 1) % 3; if (e.lights) { state.lights = state.lights === null ? !(lightK() > 0.35) : !state.lights; toast(state.lights ? 'Phares allumés' : 'Phares éteints', '', 1.2); } if (e.reset) { const sp = startPosNear(); player.reset(sp.x, sp.z, sp.yaw); toast('Remis sur la route', '', 1.4); } if (e.time) { const order = ['jour', 'soir', 'nuit']; const cur = atmo.elev > 0.2 ? 0 : atmo.elev > -0.08 ? 1 : 2; atmo.setPreset(order[(cur + 1) % 3]); toast('Moment : ' + order[(cur + 1) % 3], '', 1.4); }
     if (signal) { if (e.sigL) signal.toggle(-1); if (e.sigR) signal.toggle(1); }
-    if (!foot && traffic && player) foot = new OnFoot({ world, input, getPlayer: () => player, getTraffic: () => traffic, getAtmo: () => atmo, getScene: () => scene, getHawkers: () => hawkers, toast }); if (foot && !foot.on) foot.carHud(player); if (foot && !foot.on && e.use && !state.paused) { foot.use(); e.use = false; } let inp = input.poll(dt); if (foot && foot.on) { foot.update(dt, e); inp = foot.idleInput(inp); } const FF = foot && foot.on ? foot : player, fx = FF.x, fz = FF.z; if (signal) signal.update(dt, inp.steer, player.speed); if (missions) missions.update(dt, inp, { kmh: Math.round(player.speed*3.6), limit: curLimit }); player.world.night = lightK(); player.update(dt, inp, traffic); if (police) police.update(dt, player, traffic); world.update(fx, fz); if (roadField) { shared.uRD.value = prof.peds <= 150 ? 0 : 1; roadField.update(dt, fx, fz); } if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz); player.hornT = inp.horn ? 1 : 0;
+    if (!foot && traffic && player) foot = new OnFoot({ world, input, getPlayer: () => player, getTraffic: () => traffic, getAtmo: () => atmo, getScene: () => scene, getHawkers: () => hawkers, toast }); if (foot && !foot.on) foot.carHud(player); if (foot && !foot.on && e.use && !state.paused) { foot.use(); e.use = false; } let inp = input.poll(dt); curInp = inp; if (foot && foot.on) { foot.update(dt, e); inp = foot.idleInput(inp); } const FF = foot && foot.on ? foot : player, fx = FF.x, fz = FF.z; if (signal) signal.update(dt, inp.steer, player.speed); if (missions) missions.update(dt, inp, { kmh: Math.round(player.speed*3.6), limit: curLimit }); player.world.night = lightK(); player.update(dt, inp, traffic); if (police) police.update(dt, player, traffic); world.update(fx, fz); if (roadField) { shared.uRD.value = prof.peds <= 150 ? 0 : 1; roadField.update(dt, fx, fz); } if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz); player.hornT = inp.horn ? 1 : 0;
     const horn = !(foot && foot.on) && (e.horn || input.keys.has('KeyH')); sound.horn(horn); if (horn) state.honk = 1;
     atmo.update(dt, camera.position.lengthSq() ? camera.position : player.car.root.position); flatFrame(atmo, scene, dt); updateNightLights(dt); updateCamera(dt); if (traffic) traffic.update(dt, lightK(), camera); if (parking) parking.update(fx, fz); if (hawkers) hawkers.update(dt, player); if (roadGen) roadGen.update(dt, fx, fz); if (foot) foot.bubbles(dt, camera); if (!ambience && sound.ctx) ambience = new CityAmbience(sound); if (ambience && traffic) ambience.update(dt, player, traffic.agents); updateHud(dt);
     sound.update(player.speed, player.rpm, inp.throttle, player.drift, atmo.night); atmo.shadowR = prof.shadowR; shadowAt(foot && foot.on ? foot.pos : player.car.root.position);
@@ -444,6 +449,7 @@ function frame(now) {
   if (BM.open && (BM.dirty || (now|0) % 3 === 0)) drawBigMap();
   trimUploads();
   if (reflections && player && !FLAT) reflections.update(player);
+  if (cockpit && cockpit.mirrors) cockpit.mirrors.render(renderer, scene, camera, prof === PROFILES.low ? 'low' : prof === PROFILES.high ? 'high' : 'med', reflections, dt);   // rétroviseurs : petits rendus vers l'arrière (js/mirrors.js), seulement en vue cabine
   if (toon) { try { toon.render(scene, camera, state.running && player ? Math.abs(player.speed) : 0, atmo ? Math.min(1, atmo.night || 0) : 0, dt); } catch (e) { console.warn('style dessin animé : erreur, on le reconstruit', e); toon = null; renderer.setRenderTarget(null); renderer.render(scene, camera); if ((window._toonFail = (window._toonFail || 0) + 1) <= 5) import('./toon.js').then(m => { toon = new m.Toon(renderer, prof.antialias ? 4 : 0); }).catch(err => console.warn('toon indisponible', err)); } } else renderer.render(scene, camera);   // style dessin animé : js/toon.js
   if (prof.shadows && (depthT -= dt) <= 0) { depthT = 1; sweepDepth(scene); }
   fpsT += dt; const f = dyn.tick(dt); if (f) state.fps = f; if (f && new URLSearchParams(location.search).has('fps')) { $('fps').classList.remove('hidden'); $('fps').textContent = Math.round(f) + ' fps · x' + dyn.cur.toFixed(2) + ' · tiles ' + world.tiles.size + (traffic ? ' · ai ' + traffic.count : ''); }
@@ -542,6 +548,6 @@ function exploreFrame(dt) {
     mountMenuCard();
   }
   buildMenu(); { let r = null; try { r = sessionStorage.getItem('bd_resume'); sessionStorage.removeItem('bd_resume'); } catch (e) {} if (r) { try { Object.assign(sel, JSON.parse(r)); } catch (e) {} setTimeout(() => { if (!state.started) $('go').onclick(); }, 900); } } setupBigMap(); prog(1, 'Prêt'); $('play').disabled = false; $('exploreBtn').disabled = false; $('play').textContent = 'JOUER'; state.ready = true; requestAnimationFrame(frame); setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 700); startPlayers(); }, 900);
-  window.__game = { get ambience() { return ambience; }, get police() { return police; }, get player() { return player; }, get atmo() { return atmo; }, get world() { return world; }, get traffic() { return traffic; }, get bats() { return bats; }, get renderer() { return renderer; }, get toon() { return toon; }, get dyn() { return dyn; }, get reflections() { return reflections; }, get prof() { return prof; }, get scene() { return scene; }, sel, state, begin, startExplore, stopExplore, EX, get camera() { return camera; } };
+  window.__game = { get ambience() { return ambience; }, get police() { return police; }, get player() { return player; }, get atmo() { return atmo; }, get world() { return world; }, get traffic() { return traffic; }, get bats() { return bats; }, get renderer() { return renderer; }, get toon() { return toon; }, get dyn() { return dyn; }, get reflections() { return reflections; }, get prof() { return prof; }, get scene() { return scene; }, sel, state, begin, startExplore, stopExplore, EX, get camera() { return camera; }, get cockpit() { return cockpit; } };
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

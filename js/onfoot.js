@@ -83,6 +83,8 @@ export class OnFoot {
   }
   _play(name, speed = 1, force = false) { if (this.hm) this.hm.play(name, speed, 0.2, force); }
   _sync() { if (!this.hm || !this.pd) return; const r = this.hm.root; r.position.set(this.x, this.y, this.z); r.rotation.y = Math.PI/2 - this.yaw; }
+  /** siège du conducteur : voiture standard, ou K.seat (camion, moto : le personnage s'assoit exactement où le conducteur 3D sera) */
+  _seat(P) { const s = P.K && P.K.seat; return s ? { f: s.f, l: s.l, y: s.y, pose: s.pose } : { f: SEAT_F, l: SEAT_L, y: 0.25, pose: null }; }
   _free(x, z, y) { const w = this.c.world, g = w.ground(x, z, y); if (g === null || Math.abs(g - y) > 0.9) return null; if (w.solid(x, z) && w.deckAt(x, z, y, 1.6) === null) return null; const kb = w.kerbs; if (kb && kb.big(x, z) && y < 2.6) return null; return g; }
   exit() {
     const P = this.c.getPlayer(), T = this.c.getTraffic(); if (!P || !T || !T.peds || !T.peds.length) return false;
@@ -94,8 +96,9 @@ export class OnFoot {
     let pd = T.peds.find(p => p.mode === 'off' && p.role === 'walk' && !p.grp) || T.peds.find(p => p.role === 'walk' && !p.grp && p.mode === 'walk'); if (!pd) return false;
     const i = T.peds.indexOf(pd), j = 0; [T.peds[i], T.peds[j]] = [T.peds[j], T.peds[i]];
     T._pedLook(pd, 'man'); Object.assign(pd, { glb: true, mode: 'hero', role: 'hero', x: spot.x, z: spot.z, y: spot.g + 0.1, gy: spot.g, fy: 0, head: P.yaw, moving: false, run: 0, lookT: 0, gestT: 0, punchT: 0, a: null, edge: null, ox: 0, oz: 0, tox: 0, toz: 0, avT: 0 }); this.pd = pd; this._mount();
-    const sx = P.x + f[0]*SEAT_F - r[0]*SEAT_L, sz = P.z + f[1]*SEAT_F - r[1]*SEAT_L, sy = P.y + 0.25;   // le personnage apparaît au siège conducteur puis marche jusqu'au point de sortie
+    const S = this._seat(P), sx = P.x + f[0]*S.f - r[0]*S.l, sz = P.z + f[1]*S.f - r[1]*S.l, sy = P.y + S.y;   // le personnage apparaît au siège conducteur puis marche jusqu'au point de sortie
     const dsd = Math.abs((spot.x - P.x)*r[0] + (spot.z - P.z)*r[1]) > 0.3 ? Math.sign((spot.x - P.x)*r[0] + (spot.z - P.z)*r[1]) : -1;   // côté de la portière qui s'ouvre (conducteur par défaut)
+    if (P.car.setDriver) P.car.setDriver(false);   // le conducteur 3D (camion, moto) laisse la place au personnage à pied
     this.seq = { type: 'exit', side: dsd, t: 0, dur: SEQ_EXIT, a: { x: sx, y: sy, z: sz }, b: { x: spot.x, y: spot.g, z: spot.z }, dir: Math.atan2(spot.z - sz, spot.x - sx) };
     this.x = sx; this.z = sz; this.y = sy; pd.x = sx; pd.z = sz; this.yaw = this.seq.dir; this.camYaw = P.yaw; this.camPitch = 0.28; this.v.x = this.v.z = 0; this.vy = 0; this.air = false; this.speed = 0;
     this.on = true; T._foc = this; if (this.ui) this.ui.style.display = 'block'; const tc = document.getElementById('touch'); if (tc) tc.style.visibility = 'hidden'; const sp = document.getElementById('speedo'); if (sp) sp.style.visibility = 'hidden';
@@ -106,8 +109,8 @@ export class OnFoot {
   /** E / X / bouton « Monter » près de la voiture : le personnage marche jusqu'à la portière, monte, puis enter() rend la main à la voiture */
   _beginEnter() {
     const P = this.c.getPlayer(); if (!P || this.seq) return; const f = [Math.cos(P.yaw), Math.sin(P.yaw)], r = [-f[1], f[0]], side = ((this.x - P.x)*r[0] + (this.z - P.z)*r[1]) > 0 ? 1 : -1;   // portière du côté où se trouve le joueur
-    const d = P.wid*0.5 + 0.55, door = { x: P.x + f[0]*SEAT_F + r[0]*side*d, z: P.z + f[1]*SEAT_F + r[1]*side*d }, seat = { x: P.x + f[0]*SEAT_F - r[0]*SEAT_L, z: P.z + f[1]*SEAT_F - r[1]*SEAT_L };
-    this.seq = { type: 'enter', side, t: 0, dur: SEQ_ENTER, a: { x: this.x, y: this.y, z: this.z }, door: { x: door.x, y: P.y, z: door.z }, seat: { x: seat.x, y: P.y + 0.25, z: seat.z } };
+    const S = this._seat(P), d = P.wid*0.5 + 0.55, door = { x: P.x + f[0]*SEAT_F + r[0]*side*d, z: P.z + f[1]*SEAT_F + r[1]*side*d }, seat = { x: P.x + f[0]*S.f - r[0]*S.l, z: P.z + f[1]*S.f - r[1]*S.l };
+    this.seq = { type: 'enter', side, t: 0, dur: SEQ_ENTER, a: { x: this.x, y: this.y, z: this.z }, door: { x: door.x, y: P.y, z: door.z }, seat: { x: seat.x, y: P.y + S.y, z: seat.z } };
     this.v.x = this.v.z = 0; this.speed = 0; this.act = null; this.touch.mx = this.touch.mz = 0; if (this.nearPed) this.nearPed = null; this.prompt.style.display = 'none'; this._play('Walk', 1.15, true);
   }
   /** avance la séquence de sortie / d'entrée (commandes bloquées pendant ce temps) */
@@ -134,11 +137,11 @@ export class OnFoot {
     if (P.car && P.car.setDoor) P.car.setDoor(q.side, done ? 0 : amt);   // la portière s'ouvre quand la main est sur la poignée, se referme quand il l'a tirée
     this.yaw = yaw; this.x = x; this.z = z; this.y = y; this.speed = 0;
     if (pd) { pd.x = x; pd.z = z; pd.gy = y; pd.y = y + 0.1; pd.fy = 0; pd.head = yaw; pd.moving = false; }
-    if (hm) { const ps = hm.pose; ps.sit = done ? 0 : sit; ps.reach = done ? 0 : reach; ps.rx = -q.side; ps.rz = rz; hm.root.position.set(x, y, z); hm.root.rotation.y = Math.PI/2 - yaw; hm.tick(dt); }
+    if (hm) { const ps = hm.pose, sp = this._seat(P).pose; ps.sit = done ? 0 : sit; ps.reach = done ? 0 : reach; ps.rx = -q.side; ps.rz = rz; if (sp) Object.assign(ps, sp, { grip: done ? 0 : sit, lean: done ? 0 : sp.lean*sit, legx: done ? 0.14 : 0.14 + (sp.legx - 0.14)*sit }); hm.root.position.set(x, y, z); hm.root.rotation.y = Math.PI/2 - yaw; hm.tick(dt); }
     if (done) { if (hm) { hm.pose.sit = hm.pose.reach = 0; } if (q.type === 'exit') this._exitDone(); else { this.seq = null; this.enter(); } }
   }
   enter(quiet) {
-    const T = this.c.getTraffic(); this.on = false; T._foc = null; if (this.col) this.col.clearDebug(); if (this.hm) { this.hm.root.visible = false; } if (this.pd) { delete this.pd.glb; this.pd.mode = 'off'; this.pd.role = 'walk'; delete this.pd.hairLen; T._pedLook(this.pd); this.pd = null; }
+    const T = this.c.getTraffic(); this.on = false; T._foc = null; if (this.col) this.col.clearDebug(); if (this.hm) { this.hm.root.visible = false; } { const P = this.c.getPlayer(); if (P && P.car && P.car.setDriver) P.car.setDriver(true); } if (this.pd) { delete this.pd.glb; this.pd.mode = 'off'; this.pd.role = 'walk'; delete this.pd.hairLen; T._pedLook(this.pd); this.pd = null; }
     if (this.ui) this.ui.style.display = 'none'; const tc = document.getElementById('touch'); if (tc) tc.style.visibility = ''; const sp = document.getElementById('speedo'); if (sp) sp.style.visibility = ''; this.prompt.style.display = 'none';
     for (const b of this.bub) b.el.remove(); this.bub.length = 0; if (!quiet) this.c.toast('Retour dans la voiture', '', 1.4);
   }

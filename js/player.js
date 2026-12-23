@@ -4,7 +4,7 @@ import { CarMesh } from './vehicles.js';
 const G = 9.81;
 export class Player {
   constructor(models, world, kind, color, pos, yaw) {
-    this.models = models; this.world = world; this.kind = kind; this.car = new CarMesh(models, kind, color); this.P = models.kinds[kind].phys; this.K = models.kinds[kind];
+    this.models = models; this.world = world; this.kind = kind; this.car = new CarMesh(models, kind, color, { driver: true }); this.P = models.kinds[kind].phys; this.K = models.kinds[kind];   // conducteur 3D (le personnage) : camion et moto (CarMesh, option driver)
     this.x = pos.x; this.z = pos.z; this.y = pos.y; this.yaw = yaw; this.vx = 0; this.vz = 0; this.steer = 0; this.pitch = 0; this.roll = 0; this.dist = 0; this.rpm = 0.15; this.gear = 1;
     this.len = this.K.len; this.wid = kind === 'moto' ? 0.8 : kind === 'truck' ? 2.3 : kind === 'tricycle' ? 1.3 : 1.9; this.speed = 0; this.vf = 0; this.braking = false; this.hit = 0; this.onRoad = true; this.drift = 0; this.lean = 0; this.hornT = 0;
     this.lastSafe = { x: pos.x, z: pos.z }; this.sus = { p: 0, pv: 0, r: 0, rv: 0, h: 0, hv: 0, vx: 0, vz: 0 }; this.carsHit = 0; this.stuckT = 0;
@@ -13,7 +13,7 @@ export class Player {
   update(dt, inp, traffic) {
     const P = this.P, K = this.K, n = Math.max(1, Math.ceil(dt/(1/90))), h = dt/n;
     for (let i = 0; i < n; i++) this._step(h, inp, traffic);
-    this._pose(dt); this.car.setPose(this.x, this.y, this.z, this.yaw, this.pitch, this.roll); this.car.setWheels(this.dist, this.steer*(this.kind === 'moto' ? 0 : 1));
+    this._pose(dt); this.car.setPose(this.x, this.y, this.z, this.yaw, this.pitch, this.roll); this.car.setWheels(this.dist, this.steer*(this.kind === 'moto' ? 0 : 1)); this.car.setSteerView(this.steer);
     if (this.kind === 'moto') this.car.parts.rotation.x = this.lean;    // moto leans into the corner
     else this._suspension(dt);
     this.car.setBrake(this.braking || Math.abs(this.speed) < 0.6, this.world.night || 0);   // feux rouges forts : frein ou véhicule à l'arrêt
