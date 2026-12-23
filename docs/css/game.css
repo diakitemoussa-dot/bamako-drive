@@ -481,3 +481,15 @@ h1 span { display:inline-block; color:#F8F3EA !important; transform:rotate(-3deg
 @keyframes letterBob { to { transform:translateY(-.06em) rotate(2deg); } }
 @keyframes strokeOut { 0% { opacity:0; transform:rotate(var(--a)) translateX(calc(var(--s) * .2em)) scaleX(.2); } 40% { opacity:1; } 100% { opacity:1; transform:rotate(var(--a)) translateX(calc(var(--s) * .5em)) scaleX(1); } }
 @media (prefers-reduced-motion:reduce) { .toonShout, .toonShout * { animation:none !important; } .toonShout em, .toonShout u { opacity:1; } }
+
+/* --- Descendre / Monter (tactile) : bouton contextuel en pastille, dans la colonne du pouce droit, visible seulement à l'arrêt --- */
+#touch .exitBtn { pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:132px; height:54px; padding:0 18px; border-radius:27px; border:2px solid var(--plum); background:var(--gold); color:var(--plum); font:700 16px Rubik, Lato, sans-serif; box-shadow:0 4px 0 var(--plum), 0 6px 16px rgba(0,0,0,.35); touch-action:manipulation; cursor:pointer; }
+#touch .exitBtn[hidden] { display:none; }
+#touch .exitBtn svg { width:22px; height:22px; flex:none; }
+#touch .exitBtn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--plum); background:var(--cream); }
+#touch .exitBtn.pop { animation:exitPop .3s ease-out; }
+@keyframes exitPop { from { transform:scale(.7); opacity:0; } to { transform:none; opacity:1; } }
+#quickBtns { align-items:flex-end; }
+#quickBtns #btnExit { position:absolute; right:64px; bottom:64px; width:auto; height:54px; border-radius:27px; border:2px solid var(--plum); background:var(--gold); color:var(--plum); font-size:16px; }
+#quickBtns #btnExit[hidden] { display:none; }
+@media (prefers-reduced-motion:reduce) { #touch .exitBtn.pop { animation:none; } }

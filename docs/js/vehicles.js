@@ -2,11 +2,14 @@
 import * as THREE from 'three';
 import { makeApprenti } from './apprenti.js';
 import { buildKatakatani } from './katakatani.js';
+import { buildCamion } from './camion.js';
+import { buildJakarta } from './moto_jakarta.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODY_SPECS, buildCarGeometry, buildCarProxyGeometry } from './ny_cars.js';
 import { withReflection } from './reflections.js';
+import { loadHeroModel, HeroModel } from './hero_model.js';   // conducteur 3D du joueur (personnage du jeu)
 export const KINDS = ['taxi', 'sedan', 'suv', 'pickup', 'sotrama', 'truck', 'moto', 'tricycle'];
-export const NAMES = { taxi: 'Taxi', sedan: 'Berline', suv: '4x4', pickup: 'Pick-up', sotrama: 'Sotrama', truck: 'Camion', moto: 'Moto Jakarta', tricycle: 'Katakatani' };
+export const NAMES = { taxi: 'Taxi', sedan: 'Berline', suv: '4x4', pickup: 'Pick-up', sotrama: 'Sotrama', truck: 'Beni Ba', moto: 'Moto Jakarta', tricycle: 'Katakatani' };
 export const PHYS = {   // vmax m/s, a0 m/s2 (0-30 km/h), grip, steer max (rad), brake m/s2
   taxi: { vmax: 44, a0: 5.6, grip: 1.05, steer: 0.62, brake: 9.5, mass: 1300 }, sedan: { vmax: 50, a0: 6.2, grip: 1.1, steer: 0.62, brake: 10, mass: 1250 },
   suv: { vmax: 47, a0: 5.4, grip: 1.0, steer: 0.58, brake: 9.5, mass: 1900 }, pickup: { vmax: 42, a0: 4.8, grip: 0.95, steer: 0.58, brake: 9, mass: 1900 },
@@ -61,7 +64,7 @@ function nyUniforms(spec, lift) {
     uChrome: { value: spec.chrome ? 1 : 0 }, uZ: { value: new THREE.Vector2(spec.zFront, spec.zRear) }, uCowl: { value: (spec.cabin && spec.cabin.cowl) || 0.8 },
     uSeats: { value: V4((spec.interior && spec.interior.seats) || []) }, uRoofF: { value: spec.cabin.roofFront }, uRoofR: { value: spec.cabin.roofRear }, uDeck: { value: spec.cabin.deck },
     uRoofY: { value: L(curveAt(spec.cabin.roofY, (spec.cabin.roofFront + spec.cabin.roofRear)/2)) }, uDashY: { value: belt + 0.03 },
-    uBand: { value: spec.name === 'bamakoTaxi' ? 0.5 : 0 }, uSot: { value: spec.name === 'sotrama' ? 1 : 0 }, uSlide: { value: new THREE.Vector3(...(spec.slidingDoor || [0, 0, 0])) }, uBandCol: { value: new THREE.Color(0.035, 0.5, 0.14) } };   // taxi de Bamako : bande verte en bas de caisse
+    uBand: { value: spec.name === 'bamakoTaxi' ? 0.5 : 0 }, uSot: { value: spec.name === 'sotrama' ? 1 : 0 }, uSlide: { value: new THREE.Vector3(...(spec.slidingDoor || [0, 0, 0])) }, uBandCol: { value: new THREE.Color(0.035, 0.5, 0.14) }, uCP: { value: 0 } };   // taxi de Bamako : bande verte en bas de caisse
 }
 const OBJ_VS = (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = position; vObjN = normal;');
 const BODY_FS = `
@@ -97,8 +100,8 @@ function bodyMaterial(U, color) {
   const m = new THREE.MeshPhongMaterial({ color: color ? new THREE.Color().setRGB(...color) : 0xffffff, shininess: 70, specular: 0x4a4a4a });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
     sh.vertexShader = OBJ_VS(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute float partId; varying float vPartB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPartB = partId;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN; varying float vPartB; uniform vec4 uDoors, uHandles, uPillars, uGrille, uIntake; uniform float uBelt, uHandleY, uSill, uClad, uHood, uChrome, uCowl, uRoofF, uRoofR, uBand, uSot, uRoofY; uniform vec3 uBandCol, uSlide; uniform vec2 uPlates, uLid, uZ;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vPartB > 0.5 && vPartB < 1.5 && !(normalize(vObjN).y > 0.72 && vObj.x < uRoofF - 0.05 && vObj.x > uRoofR + 0.12) && !(uSot > 0.5 && (vObj.x < uRoofR - 0.02 || vObj.y > uRoofY - 0.1))) discard;')   // morceau d'habitacle : la carrosserie n'en garde que le toit
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN; varying float vPartB; uniform vec4 uDoors, uHandles, uPillars, uGrille, uIntake; uniform float uBelt, uHandleY, uSill, uClad, uHood, uChrome, uCowl, uRoofF, uRoofR, uBand, uSot, uRoofY, uDeck, uCP; uniform vec3 uBandCol, uSlide; uniform vec2 uPlates, uLid, uZ;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vPartB > 0.5 && vPartB < 1.5 && (uCP > 0.5 || (!(normalize(vObjN).y > 0.72 && vObj.x < uRoofF - 0.05 && vObj.x > uRoofR + 0.12) && !(uSot > 0.5 && (vObj.x < uRoofR - 0.02 || vObj.y > uRoofY - 0.1))))) discard;\n  if (uCP > 0.5 && normalize(vObjN).y > 0.2 && vObj.x < uCowl - 0.03 && vObj.x > uDeck + 0.02 && vObj.y > uBelt - 0.3 && vObj.y < uRoofY - 0.2) discard;')   // morceau d'habitacle : la carrosserie n'en garde que le toit
       .replace('#include <color_fragment>', '#include <color_fragment>' + BODY_FS); };
   m.customProgramCacheKey = () => 'nyBody'; return withReflection(m, 0.45);   // peinture vernie : reflète la ville
 }
@@ -258,8 +261,28 @@ function nyKind(k, base) {
   const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n*3); for (let i = 0; i < n; i++) a.set(c, i*3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
   const wg = mergeGeometries([paint(tyre, [0.035, 0.035, 0.04]), paint(hub, [0.62, 0.63, 0.66])]); wg.rotateX(Math.PI/2);
   const U = nyUniforms(spec, false);   // le sotrama a sa vraie hauteur (plus de rehausse)
-  return { ...base, len: spec.zFront - spec.zRear, wb: 2*wz, wheels, body, detail, front, rear, sign: sign || (FK && FK.kit) || null, proxy, wheelGeo: wg, smooth: true, ny: NY_OF[k],
-    makeBody: (color) => bodyMaterial(U, color), bodyMat: bodyMaterial(U, null), detailMat: glassMaterial(U), makeDetail: (color) => glassMaterial(U, color), wheelMat: wheelMaterial(r), signMat: sign ? signMaterial(sign) : (FK && FK.kit ? new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x333333 }) : null) };
+  return { ...base, len: spec.zFront - spec.zRear, wb: 2*wz, wheels, body, detail, front, rear, sign: sign || (FK && FK.kit) || null, proxy, wheelGeo: wg, smooth: true, ny: NY_OF[k], spec,
+    makeBody: (color) => { const UU = { ...U, uCP: { value: 0 } }, m = bodyMaterial(UU, color); m.userData.cp = UU.uCP; return m; },   // uCP : vue cabine (le couvercle de la carrosserie au niveau de la ceinture disparaît pour qu'on voie l'habitacle)
+     bodyMat: bodyMaterial(U, null), detailMat: glassMaterial(U), makeDetail: (color) => glassMaterial(U, color), wheelMat: wheelMaterial(r), signMat: sign ? signMaterial(sign) : (FK && FK.kit ? new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x333333 }) : null) };
+}
+
+/** camion à capot chargé (js/camion.js) : remplace la boîte du modèle exporté ; mêmes champs d'interface (len, wb, wheels, body, detail, front, rear, wheelGeo) */
+function camionKind(base) {
+  const B = buildCamion();
+  // seat : siège du conducteur dans le repère du modèle (f : avant, l : vers la gauche, y : hauteur de la racine du personnage) ; pose : réglages de HeroModel.pose ; cam : caméra cabine [avant, hauteur]
+  return { ...base, len: B.len, wb: B.wb, wheels: B.wheels, body: B.body, detail: B.detail, detailSolo: B.detailSolo, drvGeo: B.drvGeo, glass: B.glass, front: B.front, rear: B.rear, sign: null, wheelGeo: B.wheelGeo, wheelMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    seat: { f: 1.62, l: 0.5, y: 1.06, pose: { lean: 0, legx: 0.14, up: [0.05, -0.45, 1], fo: [0, 0.4, 1] } }, cam: [1.7, 2.2], steer: B.steer };   // steer : volant à part (tourne avec la direction ; remplacé par celui de js/cockpit.js en vue cabine)
+}
+/** moto Jakarta de conduite (pilote et passager, js/moto_jakarta.js en mode ride) : roues à bâtons dorées qui tournent, phare et feu arrière à part */
+function motoKind(base) {
+  const J = buildJakarta({ ride: true }), JS = buildJakarta({ ride: true, riders: false, bars: true }), BP = [0.44, 1.12, 0], R = 0.3, RUB = [0.045, 0.045, 0.05], GOLD = [0.86, 0.68, 0.22], HUB = [0.62, 0.62, 0.65];
+  const pc = (g, c) => { if (g.index) g = g.toNonIndexed(); if (g.attributes.uv) g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n*3); for (let i = 0; i < n; i++) a.set(c, i*3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const spokes = []; for (let k = 0; k < 3; k++) { const b = new THREE.BoxGeometry(0.43, 0.022, 0.022); b.rotateZ(k*Math.PI/3 + 0.3); spokes.push(b); }
+  const hub = new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8); hub.rotateX(Math.PI/2);
+  const wg = mergeGeometries([pc(new THREE.TorusGeometry(0.262, 0.042, 4, 16), RUB), pc(new THREE.TorusGeometry(0.215, 0.014, 3, 16), GOLD), pc(mergeGeometries(spokes.map(g => g.toNonIndexed())), GOLD), pc(hub, HUB)]);
+  const wheels = [{ x: 0.61, y: R, z: 0, r: R, w: 0.1, front: true }, { x: -0.61, y: R, z: 0, r: R, w: 0.12, front: false }];
+  return { ...base, len: 1.9, wb: 1.22, wheels, body: J.body, detail: J.fixed, detailSolo: JS.fixed, front: J.front, rear: J.rear, sign: null, wheelGeo: wg, wheelMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    seat: { f: -0.27, l: 0, y: 0.56, pose: { lean: 0.6, legx: 0.45, up: [0.25, -0.55, 0.8], fo: [0.2, -0.35, 0.9] } }, cam: [0.2, 1.5], steer: (JS.bars.translate(-BP[0], -BP[1], -BP[2]), { geo: JS.bars, pos: BP, axis: [-0.4, 0.92, 0], gain: 1 }) };   // detailSolo : sans pilote ni passager (le conducteur est le personnage du jeu)
 }
 
 export class Models {
@@ -275,11 +298,32 @@ export class Models {
       const m = data[k], w0 = m.wheels[0];
       const wg = new THREE.CylinderGeometry(w0.r, w0.r, w0.w, 9); wg.rotateX(Math.PI/2);          // axle along local z
       this.kinds[k] = { name: k, len: m.len, wb: m.wb, wheels: m.wheels, body: geo(m.body, false), detail: geo(m.detail, true), front: geo(m.lf, false), rear: geo(m.lr, false), sign: geo(m.sg, false), wheelGeo: wg, phys: PHYS[k], colors: BODY_COLORS[k] };
-      if (k === 'tricycle') { const B = buildKatakatani(); Object.assign(this.kinds[k], { len: B.len, wb: B.wb, wheels: B.wheels, body: B.body, detail: B.detail, front: B.front, rear: B.rear, sign: null, wheelGeo: B.wheelGeo, wheelMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) }); }   // katakatani (js/katakatani.js)
+      if (k === 'tricycle') { const B = buildKatakatani(); Object.assign(this.kinds[k], { len: B.len, wb: B.wb, wheels: B.wheels, body: B.body, detail: B.detail, front: B.front, rear: B.rear, sign: null, wheelGeo: B.wheelGeo, wheelMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), detailSolo: B.detailSolo, drvGeo: B.drvGeo, steer: B.steer }); }   // katakatani (js/katakatani.js) ; detailSolo / drvGeo / steer : version du joueur (conducteur et guidon à part)
+      if (k === 'truck') this.kinds[k] = camionKind(this.kinds[k]);   // camion à capot chargé (js/camion.js)
+      if (k === 'moto') this.kinds[k] = motoKind(this.kinds[k]);   // Jakarta avec pilote et passager (js/moto_jakarta.js)
       if (NY_OF[k]) try { this.kinds[k] = nyKind(k, this.kinds[k]); } catch (e) { console.warn('carrosserie New York indisponible pour', k, e); }   // modèle de Slop New York
     }
     return this;
   }
+}
+/** portière articulée (animation de sortie / d'entrée) : un seul panneau par voiture, charnière au bord avant, construit à la demande ; null si la voiture n'a pas de portière (moto, camion...) */
+function makeDoor(K, color) {
+  const sp = K && K.spec; if (!sp || !sp.doors || sp.doors.length < 2) return null;
+  const x0 = sp.doors[0], x1 = sp.doors[1], w = x0 - x1, xm = (x0 + x1)/2, hw = curveAt(sp.halfWidth, xm);
+  const yb = curveAt(sp.sill, xm) + 0.02, yBelt = curveAt(sp.edge, xm), yTop = curveAt(sp.cabin.roofY, xm) - 0.1, zo = hw + 0.012;
+  const g = new THREE.Group(), pivot = new THREE.Group(); g.add(pivot); g.visible = false;
+  // le panneau est dessiné pour le côté +z ; le côté -z s'obtient en retournant le groupe (scale.z = -1)
+  const pm = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...color), side: THREE.DoubleSide }), gm = new THREE.MeshLambertMaterial({ color: 0x0a0e12, side: THREE.DoubleSide });
+  const lo = new THREE.Mesh(new THREE.BoxGeometry(w, yBelt - yb, 0.05), pm); lo.position.set(-w/2, (yb + yBelt)/2, -0.02);
+  const sh = new THREE.Shape(); sh.moveTo(0, yBelt); sh.lineTo(-w, yBelt); sh.lineTo(-w, yTop); sh.lineTo(-w*0.32, yTop); sh.lineTo(0, yBelt + (yTop - yBelt)*0.28); sh.closePath();   // vitre trapézoïdale (montant avant incliné)
+  const gl = new THREE.Mesh(new THREE.ShapeGeometry(sh), gm); gl.position.z = 0;
+  pivot.add(lo, gl);
+  g.position.set(x0, 0, 0); pivot.position.z = zo;
+  for (const m of [lo, gl]) { m.castShadow = false; m.receiveShadow = false; }
+  /** side : +1 / -1 (côté z de la voiture), amt : 0 fermée (masquée) .. 1 ouverte (~65°) */
+  g.userData.mats = { paint: pm, glass: gm };
+  g.userData.set = (side, amt) => { g.visible = amt > 0.0005; g.scale.z = side; pivot.rotation.y = amt*1.13; };
+  return g;
 }
 /** single (non-instanced) vehicle for the player */
 export class CarMesh {
@@ -287,12 +331,44 @@ export class CarMesh {
     const K = models.kinds[kind], M = models.mats; this.kind = kind; this.K = K; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.parts = new THREE.Group(); this.root.add(this.parts); this.axles = kind === 'moto' ? this.parts : new THREE.Group(); if (this.axles !== this.parts) this.root.add(this.axles);   // caisse (parts) suspendue au-dessus des roues (axles)
     const mk = (g, mat, name) => { if (!g) return null; const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; this.parts.add(m); this[name] = m; return m; };
     const bm = K.makeBody ? K.makeBody(color || K.colors[0]) : new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...(color || K.colors[0])), flatShading: !K.smooth });
-    mk(K.body, bm, 'body'); mk(K.detail, K.makeDetail ? K.makeDetail(color || K.colors[0]) : (K.detailMat || (K.smooth ? M.detailS : M.detail)), 'detail'); mk(K.front, M.front, 'front'); this.rearMat = new THREE.MeshBasicMaterial({ color: 0x5a0a08 }); mk(K.rear, this.rearMat, 'rear'); mk(K.sign, K.signMat || M.sign, 'sign');
+    const drv = !!(opts && opts.driver && K.seat);   // conducteur 3D : seulement la voiture du joueur et la vitrine du garage (le trafic reste instancié, sans conducteur)
+    const solo = !!(opts && opts.driver && K.detailSolo), dmat = K.makeDetail ? K.makeDetail(color || K.colors[0]) : (K.detailMat || (K.smooth ? M.detailS : M.detail));   // solo : version du joueur (sans pilote ni passager, conducteur et guidon / volant à part)
+    mk(K.body, bm, 'body'); mk(solo ? K.detailSolo : K.detail, dmat, 'detail'); if (solo && K.drvGeo) mk(K.drvGeo, dmat, 'drvBody');
+    if (solo && K.steer) { const st = new THREE.Mesh(K.steer.geo, dmat); st.position.set(...K.steer.pos); st.castShadow = true; this.parts.add(st); this.steerMesh = st; this._sax = new THREE.Vector3(...K.steer.axis).normalize(); }   // volant / guidon qui tourne avec la direction (setSteerView)
+     mk(K.front, M.front, 'front'); this.rearMat = new THREE.MeshBasicMaterial({ color: 0x5a0a08 }); mk(K.rear, this.rearMat, 'rear'); mk(K.sign, K.signMat || M.sign, 'sign');
     this.wheels = K.wheels.map(w => { const g = new THREE.Group(); g.position.set(w.x, w.y, w.z); const m = new THREE.Mesh(K.wheelGeo, K.wheelMat || (K.smooth ? M.wheelS : M.wheel)); m.castShadow = true; g.add(m); this.axles.add(g); return { g, m, front: w.front && kind !== 'moto', r: w.r }; });
-    this.bodyMat = bm; this.spin = 0;
+    this.bodyMat = bm; this.spin = 0; this._col = color || K.colors[0];
     if (kind === 'sotrama' && !(opts && opts.apprenti === false)) { this.apprenti = makeApprenti(); this.parts.add(this.apprenti); }   // l'apprenti accroché à la porte ouverte
+    if (drv && K.glass) { this.glassMat = new THREE.MeshLambertMaterial({ color: 0x2c5878, transparent: true, opacity: 0.4, depthWrite: false, flatShading: true }); const gm = new THREE.Mesh(K.glass, this.glassMat); gm.renderOrder = 2; this.parts.add(gm); this.glass = gm; }   // vitrage translucide (le camion : pare-brise et vitres de portière)
+    if (drv) this._loadDriver();
   }
-  setPose(x, y, z, yaw, pitch, roll) { this.root.position.set(x, y, z); this.root.rotation.set(roll, -yaw, pitch); }
+  /** conducteur = le personnage du jeu (data/personnage.glb) assis, mains sur le guidon / le volant ; pose générée en code (HeroModel.pose), animation Idle */
+  _loadDriver() {
+    const S = this.K.seat; this._drvOn = true; this._t0 = 0;
+    loadHeroModel().then(src => {
+      if (this._dead) return; const hm = new HeroModel(src); this.hero = hm; Object.assign(hm.pose, { sit: 1, grip: 1 }, S.pose);
+      hm.root.position.set(S.f, S.y, -S.l); hm.root.rotation.y = Math.PI/2; hm.root.visible = this._drvOn && !this._cp; hm.play('Idle', 0.8, 0); this.parts.add(hm.root); hm.tick(0.001);
+      if (this.onDriver) this.onDriver(hm);
+    }).catch(e => console.warn('conducteur indisponible', e));
+  }
+  /** montre / cache le conducteur 3D (sortie de voiture : le personnage à pied prend le relais) */
+  setDriver(on) { this._drvOn = !!on; if (this.hero) { this.hero.root.visible = this._drvOn && !this._cp; if (on) this.hero.tick(0.001); } }
+  /** vue cabine (js/cockpit.js) : le conducteur 3D, le volant / guidon de la carrosserie et le haut du conducteur du tricycle sont cachés (le cockpit a les siens) */
+  setCockpit(on) { on = !!on; if (on === !!this._cp) return; this._cp = on; if (this.hero) this.hero.root.visible = this._drvOn && !on; if (this.steerMesh) this.steerMesh.visible = !on; if (this.drvBody) this.drvBody.visible = !on; const cp = this.bodyMat && this.bodyMat.userData && this.bodyMat.userData.cp; if (cp) cp.value = on ? 1 : 0; if (this.rear) this.rear.visible = !on;
+    if (this.kind === 'truck' && this.bodyMat) { if (!this.cabClip) this.cabClip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e3); this.bodyMat.clippingPlanes = on ? [this.cabClip] : null; this.bodyMat.needsUpdate = true; } }   // camion : en vue cabine le pavillon est coupé (plan horizontal, mis à jour par js/cockpit.js) pour que le toit ne mange pas l'image
+  /** volant / guidon visible de l'extérieur : braquage des roues (rad, + = droite) */
+  setSteerView(steer) { if (this.steerMesh) this.steerMesh.quaternion.setFromAxisAngle(this._sax, -steer*this.K.steer.gain); }
+  /** anime le conducteur (appelé à chaque setPose ; dt mesuré ici) */
+  tickDriver(dt) { const hm = this.hero; if (hm && this._drvOn) hm.tick(dt); }
+  dispose() { this._dead = true; if (this.hero) this.hero.dispose(); if (this.glassMat) this.glassMat.dispose(); }
+  /** anime la portière : side +1 / -1 (côté z de la caisse), amt 0 (fermée, masquée) .. 1 (ouverte) ; sans effet pour une voiture sans portière */
+  setDoor(side, amt) {
+    if (this.door === undefined) { this.door = makeDoor(this.K, this._col); if (this.door) this.parts.add(this.door); }
+    if (this.door) this.door.userData.set(side, amt);
+  }
+  /** matériaux du panneau de portière { paint, glass } (restylage : style_flat.js) ; null si la voiture n'a pas de portière */
+  getDoorMaterials() { this.setDoor(1, 0); return this.door ? this.door.userData.mats : null; }
+  setPose(x, y, z, yaw, pitch, roll) { this.root.position.set(x, y, z); this.root.rotation.set(roll, -yaw, pitch); if (this.hero && this._drvOn && !this._cp) { const t = performance.now(), dt = this._t0 ? Math.min(0.05, (t - this._t0)/1000) : 0.016; this._t0 = t; this.hero.tick(dt); } else this._t0 = 0; }
   setWheels(dist, steer) { for (const w of this.wheels) { w.g.rotation.set(0, w.front ? -steer : 0, 0); w.m.rotation.z = -dist/w.r; } }
   setBrake(on, night) { this.rearMat.color.setRGB(on ? 1.5 : (0.22 + 0.5*night), on ? 0.06 : 0.02, 0.02); }
 }

@@ -1,4 +1,4 @@
-// Ligne de sotrama : plusieurs arrêts (cercles), des passagers qui montent et descendent à 250 FCFA par personne, satisfaction à préserver.
+// Ligne de sotrama : plusieurs arrêts (cercles), des passagers qui montent et descendent à 250 francs par personne, satisfaction à préserver.
 import { Figure } from './passenger.js';
 import { findRoute, laneNear, randomStop, nearestLandmark, follow, distTxt } from './route.js';
 import { fmt } from './fare.js';
@@ -18,7 +18,7 @@ export class SotramaLine {
     while (this.stops.length < N_STOPS) { const s = randomStop(E, this.stops.at(-1), 350, 800, this.stops); if (!s) break; this.stops.push(s); }
     if (this.stops.length < 2) { this.failed = true; return; }
     this.route = null; this.routeI = 0; this._arrive(true);
-    const last = this.stops.at(-1).name; E.ui.say('L’apprenti', SOTRAMA_CALLS[1].replace('{last}', last)); setTimeout(() => { if (this.E.ride === this) this.E.ui.hide(); }, 2600);
+    const last = this.stops.at(-1).name; E.ui.say('Le prentikai', SOTRAMA_CALLS[1].replace('{last}', last)); setTimeout(() => { if (this.E.ride === this) this.E.ui.hide(); }, 2600);
   }
   get door() { return this.E.door; }
   _doorXZ(r = 1.3) { const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + c*DOOR_X - s*r, p.z + s*DOOR_X + c*r]; }
@@ -56,7 +56,7 @@ export class SotramaLine {
     this.idx++;
     for (;;) { const s = this.stops[this.idx], n0 = laneNear(E.graph, this.p.x, this.p.z, 60), r = n0 && findRoute(E.graph, n0.edge, n0.i, s.e, s.i);
       if (r && r.len > 120) { this.route = r; this.routeI = 0; this.dest = s; break; } this.stops.splice(this.idx, 1); if (this.idx >= this.stops.length) { this._finish(); return; } }
-    this.phase = 'drive'; E.toast('Prochain arrêt : ' + this.dest.name, '', 2.2); say('L’apprenti', 'Prochain arrêt : ' + this.dest.name + ' !');
+    this.phase = 'drive'; E.toast('Prochain arrêt : ' + this.dest.name, '', 2.2); say('Le prentikai', 'Prochain arrêt : ' + this.dest.name + ' !');
   }
   _finish() {
     const E = this.E, bonus = this.angry ? 0 : Math.round(this.earned*0.3*this.satisf/100/50)*50;

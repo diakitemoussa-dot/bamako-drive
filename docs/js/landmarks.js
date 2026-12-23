@@ -33,6 +33,10 @@ function load() {
   if (!cache) cache = new GLTFLoader().loadAsync('data/landmarks.glb').then(g => {
     g.scene.traverse(o => {
       if (!o.isMesh) return;
+      if (/Independance/.test(o.name)) {   // modèle détaillé : on garde le matériau standard du GLB (couleur + carte de relief + rugosité), sans métal (pas d'environnement dans le jeu)
+        const sm = o.material; for (const t of [sm.map, sm.normalMap, sm.roughnessMap]) if (t) t.anisotropy = 8;
+        sm.metalness = 0; sm.metalnessMap = null; sm.envMapIntensity = 0; o.material = sm; return;
+      }
       const map = o.material && o.material.map;
       if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
       const m = new THREE.MeshLambertMaterial({ map: map || null, color: map ? 0xffffff : 0xcccccc, side: THREE.DoubleSide });

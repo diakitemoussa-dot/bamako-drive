@@ -772,7 +772,7 @@ export function installPeds(T) {
     const acc = (mesh, i, py, sx, sy, sz, col) => { _V.set(0, py, 0); _S.set(sx, sy, sz); _L.compose(_V, _QI, _S); _W.multiplyMatrices(_M, _L); mesh.setMatrixAt(i, _W); mesh.setColorAt(i, _C.setRGB(col[0], col[1], col[2])); };
     const world = (mesh, i, x, y, z, ry, sx, sy, sz, col) => { _E.set(0, -ry, 0); _Q2.setFromEuler(_E); _V.set(x, y, z); _S.set(sx, sy, sz); _W.compose(_V, _Q2, _S); mesh.setMatrixAt(i, _W); mesh.setColorAt(i, _C.setRGB(col[0], col[1], col[2])); };
     pm.hc.hide();
-    for (const pd of this.peds) { if (pd.mode === 'off' || n >= pm.cap) continue; const dx = pd.x - pl.x, dz = pd.z - pl.z; if (dx*dx + dz*dz > R2) continue;
+    for (const pd of this.peds) { if (pd.mode === 'off' || pd.glb || n >= pm.cap) continue; const dx = pd.x - pl.x, dz = pd.z - pl.z; if (dx*dx + dz*dz > R2) continue;
       const gy = pd.mode === 'hero' ? pd.gy : this.world.ground(pd.x, pd.z, pd.mode === 'cross' || pd.mode === 'hit' ? pl.y : null); if (gy === null) continue;
       pd.y += ((gy + 0.1) - pd.y)*Math.min(1, dt*10) + (Math.abs(gy + 0.1 - pd.y) > 1 ? gy + 0.1 - pd.y : 0);
       // stand de la vendeuse

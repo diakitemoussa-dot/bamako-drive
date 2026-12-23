@@ -1,0 +1,60 @@
+/* ===== Style FLAT DESIGN (interface) — actif quand <body class="flat"> ; ?style=classic pour l'ancien aspect =====
+   Aplats de la charte Kabakoo (prune #55415D, crème #F8F3EA, or #F9D58B, lilas #C3A5C7), plus d'ombres, de contours épais, de dégradés ni de textes cernés. */
+body.flat { --ink:#55415D; --flat-card:#F8F3EA; --flat-chip:#EAE0CF; --flat-bg:#55415D; --flat-bg2:#4a3852; }
+/* aucune ombre, aucun contour de texte, aucun flou */
+body.flat :not(#_f), body.flat :not(#_f)::before, body.flat :not(#_f)::after { box-shadow:none !important; text-shadow:none !important; -webkit-text-stroke:0 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; filter:none !important; }
+/* pas d'animations décoratives (le rideau de transition reste intact) */
+body.flat :not(#toonWipe):not(#toonWipe *):not(#_f) { animation:none !important; }
+/* fonds : aplats */
+body.flat #menu, body.flat #pause { background:rgba(59,44,66,.30) !important; }
+body.flat #vHome, body.flat #vDepart, body.flat #menu[data-view=home] #vHome, body.flat #menu[data-view=depart] #vDepart { background:rgba(59,44,66,.55) !important; }
+body.flat #vGarage, body.flat #vHero, body.flat #vMoment { background:var(--flat-bg) !important; }
+body.flat #splashShade { background:rgba(43,32,48,.35) !important; }
+body.flat .ctaRow { background:var(--flat-card) !important; }
+/* cartes / panneaux */
+body.flat .panel, body.flat #fbCard, body.flat #mPrev { background:var(--flat-card) !important; border:0 !important; border-radius:14px !important; }
+body.flat .gStats, body.flat .mClock, body.flat .opt, body.flat #recap, body.flat .gHead p { border:0 !important; border-radius:12px !important; }
+body.flat .gStats, body.flat .mClock, body.flat .opt, body.flat #recap { background:var(--flat-card) !important; }
+body.flat .opt.on { background:var(--gold) !important; }
+body.flat #recap button { background:var(--flat-chip) !important; border:0 !important; border-radius:10px !important; }
+/* titres : plus de contour ni d'inclinaison */
+body.flat .panel h1, body.flat #pause h1 { color:var(--plum) !important; }
+body.flat .panel h1 span, body.flat #pause h1 span { color:#d9a441 !important; }
+body.flat h1, body.flat .gHead h2, body.flat .mSide h2 { -webkit-text-stroke:0 !important; text-shadow:none !important; transform:none !important; color:var(--gold) !important; }
+body.flat h1 span, body.flat #splashBox h1 span { transform:none !important; color:var(--cream) !important; }
+body.flat .panel h2, body.flat #pause h2 { color:var(--plum) !important; }
+body.flat .gHead small, body.flat .mSide small { border:0 !important; background:var(--lilac) !important; color:var(--plum-d) !important; }
+body.flat .gHead p { background:var(--flat-card) !important; }
+/* boutons */
+body.flat .chips button { background:var(--flat-chip) !important; color:var(--plum) !important; border:0 !important; border-radius:10px !important; }
+body.flat .chips button.on, body.flat .chips button.sel, body.flat .chips button.active, body.flat .chips button[aria-pressed="true"] { background:var(--gold) !important; color:var(--plum) !important; }
+body.flat #play, body.flat #resume, body.flat .cta { background:var(--gold) !important; color:var(--plum) !important; border:0 !important; border-radius:12px !important; }
+body.flat #toMenu, body.flat #fsBtn, body.flat #backGame, body.flat #exploreBtn, body.flat #heroBtn { background:var(--lilac) !important; color:var(--plum-d) !important; border:0 !important; border-radius:12px !important; }
+body.flat .back { background:var(--flat-chip) !important; border:0 !important; border-radius:10px !important; color:var(--plum) !important; }
+body.flat .gArrow { background:var(--gold) !important; border:0 !important; color:var(--plum) !important; }
+body.flat #play:hover, body.flat #resume:hover, body.flat .cta:hover, body.flat #toMenu:hover, body.flat #fsBtn:hover, body.flat #backGame:hover, body.flat #exploreBtn:hover, body.flat #heroBtn:hover, body.flat .chips button:hover, body.flat .back:hover { transform:none !important; filter:none !important; }
+body.flat #play:active, body.flat .cta:active, body.flat .chips button:active, body.flat .back:active, body.flat .opt:active { transform:scale(.97) !important; }
+body.flat .steps b { border:0 !important; background:var(--flat-chip) !important; color:var(--plum) !important; }
+body.flat .steps .on b { background:var(--gold) !important; } body.flat .steps .done b { background:var(--lilac) !important; }
+body.flat #gDots i, body.flat #hcDots i { border:0 !important; background:var(--lilac) !important; } body.flat #gDots i.on, body.flat #hcDots i.on { background:var(--gold) !important; }
+/* barres de progression / jauges : aplats */
+body.flat #loadBar, body.flat #splashBar { height:10px !important; border:0 !important; border-radius:6px !important; background:rgba(248,243,234,.35) !important; }
+body.flat #loadFill, body.flat #splashFill, body.flat .gStats .bar i, body.flat .gStats i > *, body.flat .gStats .bar > *, body.flat #rpmFill { background:var(--gold) !important; }
+body.flat #rpmBar { background:rgba(248,243,234,.3) !important; }
+/* HUD : pastilles pleines lisibles sur la scène, sans ombre */
+body.flat #topBtns button, body.flat #sideBtns button, body.flat #bmBar button, body.flat #radioHead button, body.flat #where, body.flat #score { background:var(--flat-card) !important; color:var(--plum) !important; border:0 !important; border-radius:10px !important; }
+body.flat #clock, body.flat #speedo { background:var(--plum) !important; border-radius:12px; padding:6px 12px; }
+body.flat #clockTime, body.flat #speedVal { color:var(--gold) !important; } body.flat #clockPeriod, body.flat #speedUnit, body.flat #gear { color:var(--cream) !important; }
+body.flat #scoreVal { color:var(--plum) !important; }
+body.flat #toast { background:var(--plum) !important; color:var(--cream) !important; border:0 !important; border-radius:12px !important; }
+body.flat #limit { border:6px solid #d3201a !important; background:#fff !important; }
+body.flat #minimap { border:4px solid var(--plum) !important; background:#3b2c42 !important; }
+body.flat .pedal { border:0 !important; border-radius:18px !important; background:rgba(248,243,234,.88) !important; color:var(--plum) !important; }
+body.flat .pedal.gas { background:var(--gold) !important; }
+body.flat #radio { border:0 !important; border-radius:12px !important; background:var(--flat-card) !important; color:var(--plum) !important; }
+body.flat .fbEmo button, body.flat #fbCard button, body.flat #fbCard input, body.flat #fbCard textarea { border:0 !important; border-radius:10px !important; background:var(--flat-chip) !important; }
+body.flat #fbCard { background:transparent !important; }
+body.flat #mCash, body.flat #mGuide, body.flat #btnExit, body.flat #btnHorn, body.flat #btnHand, body.flat #speedo, body.flat #rpmBar { border:0 !important; border-radius:12px !important; }
+body.flat #mCash, body.flat #mGuide { background:var(--flat-card) !important; color:var(--plum) !important; }
+body.flat #btnExit, body.flat #btnHorn, body.flat #btnHand { background:var(--flat-card) !important; color:var(--plum) !important; }
+body.flat #rpmBar { border-radius:4px !important; }

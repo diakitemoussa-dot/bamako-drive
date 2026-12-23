@@ -17,6 +17,7 @@ import { Radio } from './radio.js';
 import { Bats } from './bats.js';
 import { Missions } from './missions/engine.js';
 import { Signal } from './signal.js';
+import { Cockpit, cockpitEye } from './cockpit.js';   // vue cabine (touche C) : tableau de bord, volant et mains qui tournent, compteur...
 import { addLandmarks } from './landmarks.js';
 import { Police } from './police.js';
 import { CityAmbience } from './ambience.js';
@@ -26,8 +27,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { hasAR, openAR, closeAR, arOpen } from './ar.js';
 import { trText, getLang, setLang } from './missions/bambara.js';
 import { loadVoices, getVolume, setVolume } from './voixbm.js';
+import { sweepDepth, trimUploads } from './shadow_perf.js';   // matériaux de profondeur par famille d'objets (moins de CPU dans la passe d'ombres)
+import { WrongWay } from './wrongway.js';   // avertissement « Sens interdit » (contresens d'une rue à sens unique / d'un rond-point)
+import { FLAT, flatRenderer, flatFrame } from './style_flat.js';   // style flat (js/style_flat.js) : ?style=flat pour l'activer ; par défaut le rendu reste le cartoon (= ?style=classic)
 
 const $ = id => document.getElementById(id);
+const wrongWay = new WrongWay();
 const PLACES = [
   { name: 'Monument de la Paix', x: -843.6, z: 853.8 }, { name: 'Grand Marché', x: 656, z: -586 }, { name: 'Monument de l\'Indépendance', x: -183, z: 212 }, { name: 'Ecobank (Ave de la Nation)', x: -251, z: 337 },
   { name: 'Tour BCEAO', x: 510, z: 705 }, { name: 'Cathédrale', x: 377, z: -520 }, { name: 'Grande Mosquée', x: 1058, z: -880 }, { name: 'Stade Modibo Keïta', x: 1059, z: -2342 }];
@@ -45,8 +50,9 @@ let foot = null, roadGen = null, toon = null, renderer, scene, camera, world, at
 function createRenderer() {
   if (renderer) renderer.dispose();
   renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: prof.antialias, powerPreference: 'high-performance', alpha: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, prof.pixelRatio)); renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = prof.shadows; renderer.shadowMap.type = prof === PROFILES.low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-  { const tq = new URLSearchParams(location.search).get('toon'); toon = null; if (tq !== '0') import('./toon.js').then(m => { toon = new m.Toon(renderer, prof.antialias ? 4 : 0); }).catch(e => console.warn('toon indisponible', e)); }   // style dessin animé
+  renderer.setPixelRatio(Math.min(devicePixelRatio, prof.pixelRatio)); renderer.setSize(innerWidth, innerHeight, false); renderer.localClippingEnabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = prof.shadows; renderer.shadowMap.type = prof === PROFILES.low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  flatRenderer(renderer);
+  { const tq = new URLSearchParams(location.search).get('toon'); toon = null; if ((tq !== '0' && !FLAT) || tq === '1') import('./toon.js').then(m => { toon = new m.Toon(renderer, prof.antialias ? 4 : 0); }).catch(e => console.warn('toon indisponible', e)); }   // style dessin animé
 }
 function setupScene() {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(64, innerWidth/innerHeight, 0.4, 6000); scene.add(camera);
@@ -113,17 +119,18 @@ function updateNightLights(dt) {
     const strong = !!player.braking || Math.abs(player.speed) < 0.6; plRear.material.opacity = Math.min(1, k*0.5 + (strong ? 0.5 : 0)); plRear.material.size = strong ? 2.7 : 1.6; plRear.visible = k > 0.03; }
   if (traffic) traffic.setNight(k);
 }
-
 // ---------------- camera ----------------
+let cockpit = null, curInp = null;   // cockpit : intérieur de la voiture du joueur (js/cockpit.js) ; curInp : dernières entrées lues
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camYaw = 0, shake = 0, fovCur = 64, lookYaw = 0, lookPitch = 0, lookIdle = 0;
 function updateCamera(dt) {
-  if (foot && foot.on) { foot.camera(dt, camera); camPos.copy(camera.position); player.car.parts.visible = true; return; }
+  if (foot && foot.on) { foot.camera(dt, camera); camPos.copy(camera.position); player.car.parts.visible = true; if (cockpit) cockpit.update(dt, { on: false }); if (camera.near !== 0.4) { camera.near = 0.4; camera.updateProjectionMatrix(); } return; }
   const p = player, speed = p.speed, back = [Math.cos(p.yaw), Math.sin(p.yaw)];
   camYaw += ((Math.hypot(p.vx, p.vz) > 4 && p.vf > 0 ? Math.atan2(p.vz*0.35 + back[1]*0.65*Math.hypot(p.vx, p.vz), p.vx*0.35 + back[0]*0.65*Math.hypot(p.vx, p.vz)) : p.yaw) - camYaw + Math.PI*3) % (Math.PI*2) - Math.PI;
   const cy = p.yaw + 0; const mode = state.cam; let tx, ty, tz, lx, ly, lz;
   const fx = Math.cos(cy), fz = Math.sin(cy), tall = p.kind === 'truck' ? 1.5 : p.kind === 'sotrama' ? 0.8 : 0;
   if (mode === 0) { const d = 7.2 + speed*0.035 + p.len*0.25, h = 2.7 + tall + speed*0.006; tx = p.x - fx*d; tz = p.z - fz*d; ty = p.y + h; lx = p.x + fx*6; lz = p.z + fz*6; ly = p.y + 1.1; }
-  else if (mode === 1) { const hx = p.kind === 'moto' ? -0.2 : 0.35, hy = p.kind === 'truck' ? 2.55 : p.kind === 'sotrama' ? 1.9 : p.kind === 'moto' ? 1.5 : p.kind === 'suv' || p.kind === 'pickup' ? 1.55 : 1.22; tx = p.x + fx*hx; tz = p.z + fz*hx; ty = p.y + hy; lx = p.x + fx*30; lz = p.z + fz*30; ly = p.y + hy - 0.1; }
+  else if (mode === 1) { const E = cockpit && cockpit.ok ? cockpit.eye : null, hx = E ? E[0] : p.K.cam ? p.K.cam[0] : p.kind === 'moto' ? -0.2 : 0.35, hy = E ? E[1] : p.K.cam ? p.K.cam[1] : p.kind === 'truck' ? 2.55 : p.kind === 'sotrama' ? 1.9 : p.kind === 'moto' ? 1.5 : p.kind === 'suv' || p.kind === 'pickup' ? 1.55 : 1.22, hz = E ? E[2] : 0;   // yeux du conducteur (cockpit) : à sa place dans l'habitacle, pas au centre
+    tx = p.x + fx*hx - fz*hz; tz = p.z + fz*hx + fx*hz; ty = p.y + hy; lx = tx + fx*30; lz = tz + fz*30; ly = ty - 30*Math.tan(E ? cockpit.pitch : 0.0033); }
   else { const d = 14 + speed*0.08; tx = p.x - fx*d; tz = p.z - fz*d; ty = p.y + 8 + speed*0.03; lx = p.x + fx*4; lz = p.z + fz*4; ly = p.y + 0.5; }
   { const L = input.look; if (L.on) { lookYaw += L.x*dt*2.4; lookPitch = Math.max(-0.12, Math.min(1.05, lookPitch + L.y*dt*1.2)); lookIdle = 0; } else { lookIdle += dt; if (lookIdle > 1.4) { const r = 1 - Math.exp(-dt*3); lookYaw -= Math.atan2(Math.sin(lookYaw), Math.cos(lookYaw))*r; lookPitch -= lookPitch*r; if (Math.abs(lookYaw) < 0.004 && Math.abs(lookPitch) < 0.004) lookYaw = lookPitch = 0; } }
     if (lookYaw || lookPitch) { const c = Math.cos(lookYaw), sn = Math.sin(lookYaw);
@@ -132,7 +139,9 @@ function updateCamera(dt) {
   const k = mode === 1 ? 1 : 1 - Math.exp(-dt*(mode === 0 ? 5.5 : 4)); camPos.x += (tx - camPos.x)*k; camPos.y += (ty - camPos.y)*k; camPos.z += (tz - camPos.z)*k; camLook.x += (lx - camLook.x)*(mode === 1 ? 1 : k*1.4); camLook.y += (ly - camLook.y)*(mode === 1 ? 1 : k*1.4); camLook.z += (lz - camLook.z)*(mode === 1 ? 1 : k*1.4);
   const g = world.ground(camPos.x, camPos.z, p.y); if (g !== null && camPos.y < g + 0.7) camPos.y = g + 0.7;
   if (shake > 0) { shake -= dt; camera.position.set(camPos.x + (Math.random() - 0.5)*shake*0.6, camPos.y + (Math.random() - 0.5)*shake*0.4, camPos.z + (Math.random() - 0.5)*shake*0.6); } else camera.position.copy(camPos);
-  camera.lookAt(camLook); const fov = 62 + Math.min(speed, 55)*0.38 + (mode === 1 ? 6 : 0); fovCur += (fov - fovCur)*Math.min(1, dt*3); if (Math.abs(camera.fov - fovCur) > 0.05) { camera.fov = fovCur; camera.updateProjectionMatrix(); }
+  camera.lookAt(camLook); const cp = mode === 1 && !!cockpit && cockpit.ok; if (cp && p.kind === 'moto') camera.rotateZ(-p.lean*0.6);   // moto : la caméra penche un peu avec la moto
+  const fov = cp ? cockpit.fov + Math.min(speed, 55)*0.12 : 62 + Math.min(speed, 55)*0.38 + (mode === 1 ? 6 : 0), nr = cp ? 0.15 : 0.4; fovCur += (fov - fovCur)*Math.min(1, dt*3); if (Math.abs(camera.fov - fovCur) > 0.05 || camera.near !== nr) { camera.fov = fovCur; camera.near = nr; camera.updateProjectionMatrix(); }   // cabine : champ stable, plan proche rapproché (volant et mains à ~50 cm)
+  if (cockpit) cockpit.update(dt, { on: cp, camera, night: lightK(), inp: curInp, signal, lights: state.lights === null ? lightK() > 0.35 : state.lights });
   player.car.parts.visible = !(mode === 1 && p.kind !== 'moto' && false);
 }
 
@@ -143,10 +152,8 @@ function updateHud(dt) {
   $('clockTime').textContent = atmo.label(); $('clockPeriod').textContent = atmo.period() + (atmo.auto ? ' · cycle' : '');
   limitT -= dt; if (limitT <= 0) { limitT = 0.3; const n = graph.nearest(player.x, player.z, 9, e => e.rank >= 1 && e.level === (world.hasDeck(player.x, player.z) && player.y > (world.ground(player.x, player.z, -1e3) ?? 0) + 3 ? 1 : 0)); player.onRoad = !!n; curLimit = n ? n.edge.limit : null; $('limit').classList.toggle('hidden', curLimit === null); if (curLimit !== null) $('limitVal').textContent = curLimit; }
   const over = curLimit !== null && kmh > curLimit + 14; $('speedVal').style.color = over ? '#F9D58B' : ''; if (over && player.speed > 3) { state.over = (state.over || 0) + dt; if (state.over > 4) { penalty(2, 'Excès de vitesse'); state.over = 0; } } else state.over = 0;
-  // sens interdit : rouler à contresens d'une rue à sens unique ou dans le mauvais sens d'un rond-point (circulation à droite, sens inverse des aiguilles d'une montre)
-  if (graph && player.vf > 3) { state.wwC = (state.wwC || 0) - dt; if (state.wwC <= 0) { state.wwC = 0.25; let wrong = false; const a = graph.nearest(player.x, player.z, 7, e => e.level === 0 && !e.bridge);
-      if (a && Math.cos(graph.heading(a.edge, a.i) - player.yaw) < -0.6) wrong = !graph.nearest(player.x, player.z, 14, e => e.level === 0 && !e.bridge && e.road === a.edge.road && e.dir !== a.edge.dir);
-      state.wrong = wrong ? (state.wrong || 0) + 0.25 : 0; if (state.wrong > 2.5) { penalty(3, 'Sens interdit !'); state.wrong = -3.5; } } } else if (player.vf <= 3) state.wrong = 0;
+  // sens interdit : contresens d'une rue à sens unique ou mauvais sens d'un rond-point (circulation à droite) -> badge « Sens interdit » (js/wrongway.js, FR / bambara) puis -3 points si on persiste ; ne bloque jamais le joueur
+  if (wrongWay.update(dt, player, graph, world, !(foot && foot.on)) === 'penalite') penalty(3, 'Sens interdit !');
   whereT -= dt; if (whereT <= 0) { whereT = 1; let b = null, bd = 450*450; for (const l of LANDMARKS) { const d = (l.x - player.x)**2 + (l.z - player.z)**2; if (d < bd) { bd = d; b = l; } } $('where').textContent = b ? 'Près de : ' + b.name : 'Bamako'; }
   if (state.toast > 0) { state.toast -= dt; if (state.toast <= 0) $('toast').className = ''; }
   drawMap();
@@ -163,8 +170,8 @@ function drawMap() {
 // ---------------- big map (tap the mini-map) ----------------
 const BM = { open: false, cx: 0, cz: 0, z: 0.12, minZ: 0.05, maxZ: 0.9, ptr: new Map(), pinch: 0, wasPaused: false, dirty: true };
 function bigMapFit() { const cv = $('bigmapCv'); BM.minZ = Math.min(innerWidth/5000, innerHeight/5700)*0.9; BM.maxZ = 1.0; }
-function openMap() { if (!state.running || BM.open) return; BM.open = true; BM.wasPaused = state.paused; state.paused = true; sound.horn(false); $('bigmap').classList.remove('hidden'); bigMapFit(); BM.cx = player.x; BM.cz = player.z; BM.z = Math.max(BM.minZ, Math.min(0.22, BM.maxZ)); sizeBigMap(); BM.dirty = true; }
-function closeMap() { if (!BM.open) return; BM.open = false; $('bigmap').classList.add('hidden'); if (!BM.wasPaused) state.paused = false; }
+function openMap() { if (!state.running || BM.open) return; BM.open = true; BM.wasPaused = state.paused; state.paused = true; if (foot) foot.suspend(true); sound.horn(false); $('bigmap').classList.remove('hidden'); bigMapFit(); BM.cx = player.x; BM.cz = player.z; BM.z = Math.max(BM.minZ, Math.min(0.22, BM.maxZ)); sizeBigMap(); BM.dirty = true; }
+function closeMap() { if (!BM.open) return; BM.open = false; $('bigmap').classList.add('hidden'); if (!BM.wasPaused) { state.paused = false; if (foot) foot.suspend(false); input.takeEdges(); } }
 function sizeBigMap() { const cv = $('bigmapCv'), dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth*dpr); cv.height = Math.round(innerHeight*dpr); BM.dpr = dpr; BM.dirty = true; }
 function zoomMap(f, px, pz) { const nz = Math.max(BM.minZ, Math.min(BM.maxZ, BM.z*f)); if (px !== undefined) { const wx = BM.cx + (px - innerWidth/2)/BM.z, wz = BM.cz + (pz - innerHeight/2)/BM.z; BM.z = nz; BM.cx = wx - (px - innerWidth/2)/BM.z; BM.cz = wz - (pz - innerHeight/2)/BM.z; } else BM.z = nz; BM.dirty = true; }
 function setupBigMap() {
@@ -216,21 +223,23 @@ function startPos() {
 async function begin() {
   const sp = startPos(); world.update(sp.x, sp.z, true);
   await new Promise(res => { const t0 = performance.now(); const chk = () => { const loaded = world.tiles.size, want = Math.min(4, world.index.size); if ((world.tileAt(sp.x, sp.z) && world.loading.size === 0) || performance.now() - t0 > 12000) res(); else setTimeout(chk, 80); }; chk(); });
-  if (player) { scene.remove(player.car.root); }
-  const cols = models.kinds[sel.car].colors, color = cols[sel.ci % cols.length]; const g = world.ground(sp.x, sp.z, null) ?? 20; player = new Player(models, world, sel.car, color, { x: sp.x, y: g, z: sp.z }, sp.yaw); scene.add(player.car.root); player.onCrash = (v) => { shake = Math.min(0.6, v*0.04); sound.crash(v); penalty(Math.min(8, Math.round(v*0.6)), 'Collision'); if (missions) missions.onCrash(v); if (police) police.noteCrash(); };
+  if (foot && foot.on) foot.reset();   // nouvelle partie lancée depuis le menu alors qu'on était à pied : on abandonne proprement le mode à pied (sinon le joueur reste à pied loin de sa nouvelle voiture)
+  if (player) { scene.remove(player.car.root); } if (cockpit) { cockpit.dispose(); cockpit = null; }
+  const cols = models.kinds[sel.car].colors, color = cols[sel.ci % cols.length]; const g = world.ground(sp.x, sp.z, null) ?? 20; player = new Player(models, world, sel.car, color, { x: sp.x, y: g, z: sp.z }, sp.yaw); scene.add(player.car.root); cockpit = new Cockpit(scene, player, color); player.onCrash = (v) => { shake = Math.min(0.6, v*0.04); sound.crash(v); penalty(Math.min(8, Math.round(v*0.6)), 'Collision'); if (missions) missions.onCrash(v); if (police) police.noteCrash(); };
   player.car.setPose(sp.x, g, sp.z, sp.yaw, 0, 0); camPos.set(sp.x - Math.cos(sp.yaw)*8, g + 4, sp.z - Math.sin(sp.yaw)*8); camLook.set(sp.x, g + 1, sp.z); camYaw = sp.yaw;
   if (sel.time === 'auto') { atmo.hours = 9.5; atmo.auto = true; } else if (sel.time === 'reel') { atmo.hours = bamakoHours(); atmo.auto = false; } else { atmo.setPreset(sel.time); }
   atmo.update(0, new THREE.Vector3(sp.x, g, sp.z)); state.lights = null; state.score = 100; $('scoreVal').textContent = 100;
   if (traffic) traffic.start(sp, sel.traffic, player);
   if (!missions) missions = new Missions({ scene, world, graph, landmarks: LANDMARKS, toast, camera }); missions.attach(player, sel.car); missions.onRideDone = ok => { if (ok) missionDone(); }; if (!police) police = new Police({ scene, world, graph, models, sound, toast }); police.reset(); police.hush(false); if (ambience) ambience.hush(false); if (!signal) signal = new Signal(sound); signal.attach(player.car, sel.car);
   if (new URLSearchParams(location.search).has('debug')) window.__bd = { get hawkers() { return hawkers; }, input, missions, player, state, graph, world, traffic, camera, scene, facades, streetProps, reflections, get solarLamps() { return solarLamps; }, get foot() { return foot; }, get roadGen() { return roadGen; }, get parking() { return parking; }, get atmo() { return atmo; } };
-  $('menu').classList.add('hidden'); $('backGame').classList.add('hidden'); $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); state.running = true; state.paused = false; checkOrientation(); input.calibrateTilt(); sound.setVehicle(sel.car); sound.start(); toast('Bonne route !', 'good', 2.5);
+  $('menu').classList.add('hidden'); $('backGame').classList.add('hidden'); $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); state.running = true; state.paused = false; input.takeEdges(); checkOrientation(); input.calibrateTilt(); sound.setVehicle(sel.car); sound.start(); toast('Bonne route !', 'good', 2.5);
 }
 /** téléphone : écran dégagé — les boutons secondaires sont rangés derrière « ⋯ » ; seuls le klaxon et le frein à main restent à l'écran (les éléments sont déplacés, leurs actions sont inchangées) */
 function setupTouchHud() {
   const top = $('topBtns'), tray = document.createElement('div'); tray.id = 'moreTray'; tray.className = 'hidden'; document.body.appendChild(tray);
   const more = document.createElement('button'); more.id = 'hudMore'; more.setAttribute('aria-label', 'Plus de commandes'); more.textContent = '⋯'; top.appendChild(more);
   const quick = document.createElement('div'); quick.id = 'quickBtns'; $('touch').appendChild(quick);
+  { const x = $('btnExit'); if (x) quick.appendChild(x); }   // « Descendre » : tout en haut de la colonne, visible seulement à l'arrêt (voir OnFoot.carHud)
   for (const [id, icon, label] of [['btnHorn', '📯', 'Klaxon'], ['btnHand', '✋', 'Frein à main']]) { const b = $(id); if (!b) continue; b.textContent = icon; b.setAttribute('aria-label', label); b.title = label; quick.appendChild(b); }
   for (const id of ['btnCam', 'btnSigL', 'btnSigR', 'btnLights', 'btnTime', 'btnReset', 'btnCtl', 'btnTilt', 'hudRadio', 'hudMenu', 'hudFeedback']) { const b = $(id); if (b) tray.appendChild(b); }
   { const l = $('btnSigL'), r = $('btnSigR'); if (l) l.textContent = '◀ clign.'; if (r) r.textContent = 'clign. ▶'; }   // le tiroir a la place d'un vrai libellé
@@ -265,12 +274,12 @@ function setupEntryFullscreen() {   // dès le premier toucher (le navigateur ex
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !document.fullscreenEnabled && !document.webkitFullscreenEnabled; let seen = false; try { seen = localStorage.getItem('bd_ios_tip') === '1'; } catch (e) {}
   if (ios && !seen) { const t = document.createElement('div'); t.id = 'iosTip'; t.innerHTML = '<span>Pour jouer en plein écran : touche <b>Partager</b> puis <b>Sur l\u2019écran d\u2019accueil</b>, et lance le jeu depuis cette icône.</span><button aria-label="Fermer">\u2715</button>'; t.querySelector('button').onclick = () => { t.remove(); try { localStorage.setItem('bd_ios_tip', '1'); } catch (e) {} }; document.body.appendChild(t); }
 }
-function pause(on) { if (!state.running) return; pauseSpeech(on); if (police) police.hush(on); if (ambience) ambience.hush(on); if (BM.open) closeMap(); state.paused = on; $('pause').classList.toggle('hidden', !on); if (on) { sound.horn(false); input.keys.clear(); const T = input.touch; T.gas = T.brake = 0; T.hand = false; T.steer = 0; T.active = false; input.ptr.clear(); } }
-function toMenu() { pause(false); stopSpeech(); if (police) police.hush(true); if (ambience) ambience.hush(true); if (missions) missions.ui.card.style.visibility = 'hidden'; state.running = false; $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('menu').classList.remove('hidden'); showViewNow('home'); if (player) $('backGame').classList.remove('hidden'); sound.horn(false); sessionEnded(); }
-function backToGame() { if (!player) return; if (police) police.hush(false); if (ambience) ambience.hush(false); if (missions) missions.ui.card.style.visibility = ''; showViewNow('home'); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); state.running = true; state.paused = false; checkOrientation(); }
+function pause(on) { if (!state.running) return; pauseSpeech(on); if (police) police.hush(on); if (ambience) ambience.hush(on); if (BM.open) closeMap(); state.paused = on; if (foot) foot.suspend(on); if (!on) input.takeEdges(); $('pause').classList.toggle('hidden', !on); if (on) { sound.horn(false); input.keys.clear(); const T = input.touch; T.gas = T.brake = 0; T.hand = false; T.steer = 0; T.active = false; input.ptr.clear(); } }
+function toMenu() { pause(false); stopSpeech(); if (police) police.hush(true); if (ambience) ambience.hush(true); if (missions) missions.ui.card.style.visibility = 'hidden'; state.running = false; if (foot) foot.suspend(true); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('menu').classList.remove('hidden'); showViewNow('home'); if (player) $('backGame').classList.remove('hidden'); sound.horn(false); sessionEnded(); }
+function backToGame() { if (!player) return; if (police) police.hush(false); if (ambience) ambience.hush(false); if (missions) missions.ui.card.style.visibility = ''; showViewNow('home'); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); state.running = true; state.paused = false; if (foot) foot.suspend(false); input.takeEdges(); checkOrientation(); }
 
 // ---------------- parcours : accueil → garage → moment → départ ----------------
-const BLURB = { taxi: 'Le jaune de Bamako, partout, tout le temps.', sedan: 'Confortable et stable sur les grands boulevards.', suv: 'Haut sur roues, il passe partout.', pickup: 'Une grande benne pour tout transporter.', sotrama: 'Le minibus vert, toujours plein de monde.', truck: 'Lent, lourd, impressionnant.', moto: 'Agile, parfaite pour se faufiler dans la ville.', tricycle: 'Le tricycle de charge des marchés, toujours plein à craquer.' };
+const BLURB = { taxi: 'Le jaune de Bamako, partout, tout le temps.', sedan: 'Confortable et stable sur les grands boulevards.', suv: 'Haut sur roues, il passe partout.', pickup: 'Une grande benne pour tout transporter.', sotrama: 'Le minibus vert, toujours plein de monde.', truck: 'Lent, lourd, impressionnant.', moto: 'Agile, parfaite pour se faufiler dans la ville.', tricycle: 'Le katakatani des marchés, toujours plein à craquer.' };
 const bamakoHours = () => { const d = new Date(); return d.getUTCHours() + d.getUTCMinutes()/60; };           // Bamako = UTC+0, toute l'année
 const modeOfHours = h => h >= 6.2 && h < 17 ? 'jour' : (h >= 17 && h < 19.3) || (h >= 5.3 && h < 6.2) ? 'soir' : 'nuit';
 const hhmm = h => String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.floor((h % 1)*60)).padStart(2, '0');
@@ -420,26 +429,29 @@ function buildMenu() {
 function reloadWithQuality() { try { sessionStorage.setItem('bd_resume', JSON.stringify(sel)); } catch (e) {} $('go').textContent = 'Application de la qualité…'; const u = new URL(location.href); u.searchParams.set('q', sel.quality); location.replace(u.toString()); }
 async function applyQuality(p) { prof = p; createRenderer(); const keep = { hours: atmo.hours, auto: atmo.auto }; while (scene.children.length) scene.remove(scene.children[0]); setupScene(); atmo.hours = keep.hours; atmo.auto = keep.auto; setupLights(); await world.init(); if (beaconGlow) { scene.add(beaconGlow); scene.add(beaconLight); } if (traffic) traffic.rebind(scene, world, prof); if (facades) facades.rebind(scene, world, prof); if (streetProps) streetProps.rebind(scene, world, prof); if (solarLamps) solarLamps.rebind(scene); if (bats) { bats.max = prof.bats || 150; bats.rebind(scene, world); } if (player) scene.add(player.car.root); scene.add(camera); }
 
-let last = performance.now(), fpsT = 0;
+let last = performance.now(), fpsT = 0, depthT = 0;
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min((now - last)/1000, 0.06); last = now; if (!world) return; if (garage && garage.on) garage.frame(dt); if (heroUI && heroUI.on) heroUI.frame(dt);
   shared.uTime.value = now/1000;
   if (state.running && !state.paused) {
     const e = input.takeEdges(); if (e.pause) pause(true); if (e.cam) state.cam = (state.cam + 1) % 3; if (e.lights) { state.lights = state.lights === null ? !(lightK() > 0.35) : !state.lights; toast(state.lights ? 'Phares allumés' : 'Phares éteints', '', 1.2); } if (e.reset) { const sp = startPosNear(); player.reset(sp.x, sp.z, sp.yaw); toast('Remis sur la route', '', 1.4); } if (e.time) { const order = ['jour', 'soir', 'nuit']; const cur = atmo.elev > 0.2 ? 0 : atmo.elev > -0.08 ? 1 : 2; atmo.setPreset(order[(cur + 1) % 3]); toast('Moment : ' + order[(cur + 1) % 3], '', 1.4); }
     if (signal) { if (e.sigL) signal.toggle(-1); if (e.sigR) signal.toggle(1); }
-    if (!foot && traffic && player) foot = new OnFoot({ world, input, getPlayer: () => player, getTraffic: () => traffic, getAtmo: () => atmo, toast }); if (foot && !foot.on && e.use && !state.paused) { foot.use(); e.use = false; } let inp = input.poll(dt); if (foot && foot.on) { foot.update(dt, e); inp = foot.idleInput(inp); } const FF = foot && foot.on ? foot : player, fx = FF.x, fz = FF.z; if (signal) signal.update(dt, inp.steer, player.speed); if (missions) missions.update(dt, inp, { kmh: Math.round(player.speed*3.6), limit: curLimit }); player.world.night = lightK(); player.update(dt, inp, traffic); if (police) police.update(dt, player, traffic); world.update(fx, fz); if (roadField) { shared.uRD.value = prof.peds <= 150 ? 0 : 1; roadField.update(dt, fx, fz); } if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz); player.hornT = inp.horn ? 1 : 0;
-    const horn = e.horn || input.keys.has('KeyH'); sound.horn(horn); if (horn) state.honk = 1;
-    atmo.update(dt, camera.position.lengthSq() ? camera.position : player.car.root.position); updateNightLights(dt); updateCamera(dt); if (traffic) traffic.update(dt, lightK(), camera); if (parking) parking.update(fx, fz); if (hawkers) hawkers.update(dt, player); if (roadGen) roadGen.update(dt, fx, fz); if (foot) foot.bubbles(dt, camera); if (!ambience && sound.ctx) ambience = new CityAmbience(sound); if (ambience && traffic) ambience.update(dt, player, traffic.agents); updateHud(dt);
+    if (!foot && traffic && player) foot = new OnFoot({ world, input, getPlayer: () => player, getTraffic: () => traffic, getAtmo: () => atmo, getScene: () => scene, getHawkers: () => hawkers, toast }); if (foot && !foot.on) foot.carHud(player); if (foot && !foot.on && e.use && !state.paused) { foot.use(); e.use = false; } let inp = input.poll(dt); curInp = inp; if (foot && foot.on) { foot.update(dt, e); inp = foot.idleInput(inp); } const FF = foot && foot.on ? foot : player, fx = FF.x, fz = FF.z; if (signal) signal.update(dt, inp.steer, player.speed); if (missions) missions.update(dt, inp, { kmh: Math.round(player.speed*3.6), limit: curLimit }); player.world.night = lightK(); player.update(dt, inp, traffic); if (police) police.update(dt, player, traffic); world.update(fx, fz); if (roadField) { shared.uRD.value = prof.peds <= 150 ? 0 : 1; roadField.update(dt, fx, fz); } if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz); player.hornT = inp.horn ? 1 : 0;
+    const horn = !(foot && foot.on) && (e.horn || input.keys.has('KeyH')); sound.horn(horn); if (horn) state.honk = 1;
+    atmo.update(dt, camera.position.lengthSq() ? camera.position : player.car.root.position); flatFrame(atmo, scene, dt); updateNightLights(dt); updateCamera(dt); if (traffic) traffic.update(dt, lightK(), camera); if (parking) parking.update(fx, fz); if (hawkers) hawkers.update(dt, player); if (roadGen) roadGen.update(dt, fx, fz); if (foot) foot.bubbles(dt, camera); if (!ambience && sound.ctx) ambience = new CityAmbience(sound); if (ambience && traffic) ambience.update(dt, player, traffic.agents); updateHud(dt);
     sound.update(player.speed, player.rpm, inp.throttle, player.drift, atmo.night); atmo.shadowR = prof.shadowR; shadowAt(foot && foot.on ? foot.pos : player.car.root.position);
   } else if (EX.on) { exploreFrame(dt);
   } else if (!state.running && world) { // menu: slow orbit above the city
-    const t = now/1000*0.05, cx = PLACES[sel.place].x, cz = PLACES[sel.place].z; camera.position.set(cx + Math.cos(t)*160, 90, cz + Math.sin(t)*160); camera.lookAt(cx, 10, cz); world.update(cx, cz); atmo.shadowR = 170; atmo.update(dt, camera.position);
+    const t = now/1000*0.05, cx = PLACES[sel.place].x, cz = PLACES[sel.place].z; camera.position.set(cx + Math.cos(t)*160, 90, cz + Math.sin(t)*160); camera.lookAt(cx, 10, cz); world.update(cx, cz); atmo.shadowR = 170; atmo.update(dt, camera.position); flatFrame(atmo, scene, dt);
   }
   if (atmo) updateBeacons(now);
   if (bats && atmo) { const f = state.running && player ? player.car.root.position : EX.on ? _bf.set(EX.tx, EX.ty, EX.tz) : _bf.set(PLACES[sel.place].x, 20, PLACES[sel.place].z); bats.update(dt, f, atmo.elev, camera.position); }
   if (BM.open && (BM.dirty || (now|0) % 3 === 0)) drawBigMap();
-  if (reflections && player) reflections.update(player);
+  trimUploads();
+  if (reflections && player && !FLAT) reflections.update(player);
+  if (cockpit && cockpit.mirrors) cockpit.mirrors.render(renderer, scene, camera, prof === PROFILES.low ? 'low' : prof === PROFILES.high ? 'high' : 'med', reflections, dt);   // rétroviseurs : petits rendus vers l'arrière (js/mirrors.js), seulement en vue cabine
   if (toon) { try { toon.render(scene, camera, state.running && player ? Math.abs(player.speed) : 0, atmo ? Math.min(1, atmo.night || 0) : 0, dt); } catch (e) { console.warn('style dessin animé : erreur, on le reconstruit', e); toon = null; renderer.setRenderTarget(null); renderer.render(scene, camera); if ((window._toonFail = (window._toonFail || 0) + 1) <= 5) import('./toon.js').then(m => { toon = new m.Toon(renderer, prof.antialias ? 4 : 0); }).catch(err => console.warn('toon indisponible', err)); } } else renderer.render(scene, camera);   // style dessin animé : js/toon.js
+  if (prof.shadows && (depthT -= dt) <= 0) { depthT = 1; sweepDepth(scene); }
   fpsT += dt; const f = dyn.tick(dt); if (f) state.fps = f; if (f && new URLSearchParams(location.search).has('fps')) { $('fps').classList.remove('hidden'); $('fps').textContent = Math.round(f) + ' fps · x' + dyn.cur.toFixed(2) + ' · tiles ' + world.tiles.size + (traffic ? ' · ai ' + traffic.count : ''); }
 }
 function startPosNear() { const n = graph.nearest(player.x, player.z, 80, e => e.level === 0 && e.rank >= 1 && !e.bridge) || graph.nearest(player.x, player.z, 400, e => e.level === 0 && !e.bridge); const e = n.edge, i = Math.min(Math.max(n.i, 2), e.n - 3); return { x: graph.px(e, i), z: graph.pz(e, i), yaw: graph.heading(e, i) }; }
@@ -484,7 +496,13 @@ function stopExplore(toGame) {
   if (!toGame) { $('menu').classList.remove('hidden'); if (player) $('backGame').classList.remove('hidden'); }
 }
 const _v = new THREE.Vector3(), _bf = new THREE.Vector3();
-function shadowAt(p) { atmo.sun.position.copy(p).addScaledVector(atmo.keyDir, atmo._sr*2 + 170); atmo.sun.target.position.copy(p); }
+// carte d'ombres : le centre est calé sur la grille des texels de la carte (plan perpendiculaire à la lumière), sinon les bords des ombres « nagent » et scintillent à chaque déplacement
+const _sf = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sp = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
+function shadowAt(p) {
+  _sp.copy(p); const tx = prof.shadows && prof.shadowSize ? 2*atmo._sr/prof.shadowSize : 0;
+  if (tx > 0) { _sf.copy(atmo.keyDir).negate(); _sr.crossVectors(_sf, _UP).normalize(); _su.crossVectors(_sr, _sf).normalize(); const a = _sp.dot(_sr), b = _sp.dot(_su); _sp.addScaledVector(_sr, Math.round(a/tx)*tx - a).addScaledVector(_su, Math.round(b/tx)*tx - b); }
+  atmo.sun.position.copy(_sp).addScaledVector(atmo.keyDir, atmo._sr*2 + 170); atmo.sun.target.position.copy(_sp);
+}
 function exploreFrame(dt) {
   const c = EX.ctl; if (!c) return; const T = c.target;
   if (EX.fly) { const k = 1 - Math.exp(-dt*4), dx = (EX.fly.x - T.x)*k, dz = (EX.fly.z - T.z)*k; T.x += dx; T.z += dz; camera.position.x += dx; camera.position.z += dz; _off.copy(camera.position).sub(T); const d = _off.length(), nd = d + (EX.fly.d - d)*k; camera.position.copy(T).addScaledVector(_off.normalize(), nd); if (Math.abs(EX.fly.x - T.x) + Math.abs(EX.fly.z - T.z) < 2) EX.fly = null; }
@@ -494,7 +512,7 @@ function exploreFrame(dt) {
   { const L = input.look; if (L.on || L.zoom) { _off.copy(camera.position).sub(T); const sp = new THREE.Spherical().setFromVector3(_off); sp.theta -= L.x*dt*1.6; sp.phi = Math.max(0.12, Math.min(1.5, sp.phi + L.y*dt*0.9)); sp.radius = Math.max(60, Math.min(6000, sp.radius*(1 - L.zoom*dt*0.9))); camera.position.copy(T).add(_off.setFromSpherical(sp)); } }
   c.update(); const gc = world.ground(camera.position.x, camera.position.z, null); if (gc !== null && camera.position.y < gc + 25) camera.position.y = gc + 25;
   EX.tx = T.x; EX.tz = T.z; EX.ty = T.y; EX.dist = camera.position.distanceTo(T);
-  world.update(EX.tx, EX.tz); atmo.shadowR = Math.max(150, Math.min(1100, EX.dist*0.62)); atmo.update(dt, camera.position); shadowAt(T);
+  world.update(EX.tx, EX.tz); atmo.shadowR = Math.max(150, Math.min(1100, EX.dist*0.62)); atmo.update(dt, camera.position); flatFrame(atmo, scene, dt); shadowAt(T);
   if (traffic && EX.focus) { EX.focus.x = T.x; EX.focus.z = T.z; traffic.scale = Math.max(1, Math.min(3.5, EX.dist/400)); traffic.setNight(atmo.night); traffic.update(dt, atmo.night, camera); }
   EX.labT -= dt; const refresh = EX.labT <= 0; if (refresh) EX.labT = 1; camera.updateMatrixWorld(); const W = innerWidth, H = innerHeight;
   LANDMARKS.forEach((l, i) => { const o = EX.labels[i]; if (refresh) { const gy = world.ground(l.x, l.z, null); if (gy !== null) o.y = gy + 55; }
@@ -530,6 +548,6 @@ function exploreFrame(dt) {
     mountMenuCard();
   }
   buildMenu(); { let r = null; try { r = sessionStorage.getItem('bd_resume'); sessionStorage.removeItem('bd_resume'); } catch (e) {} if (r) { try { Object.assign(sel, JSON.parse(r)); } catch (e) {} setTimeout(() => { if (!state.started) $('go').onclick(); }, 900); } } setupBigMap(); prog(1, 'Prêt'); $('play').disabled = false; $('exploreBtn').disabled = false; $('play').textContent = 'JOUER'; state.ready = true; requestAnimationFrame(frame); setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 700); startPlayers(); }, 900);
-  window.__game = { get ambience() { return ambience; }, get police() { return police; }, get player() { return player; }, get atmo() { return atmo; }, get world() { return world; }, get traffic() { return traffic; }, get bats() { return bats; }, sel, state, begin, startExplore, stopExplore, EX, get camera() { return camera; } };
+  window.__game = { get ambience() { return ambience; }, get police() { return police; }, get player() { return player; }, get atmo() { return atmo; }, get world() { return world; }, get traffic() { return traffic; }, get bats() { return bats; }, get renderer() { return renderer; }, get toon() { return toon; }, get dyn() { return dyn; }, get reflections() { return reflections; }, get prof() { return prof; }, get scene() { return scene; }, sel, state, begin, startExplore, stopExplore, EX, get camera() { return camera; }, get cockpit() { return cockpit; } };
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

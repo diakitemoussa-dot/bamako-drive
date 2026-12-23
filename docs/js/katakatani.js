@@ -14,10 +14,10 @@ const SKIN = [0.3, 0.18, 0.11], SHIRT = [0.52, 0.55, 0.6], PANTS = [0.17, 0.15, 
 export const WHEEL_R = 0.27;
 
 export function buildKatakatani() {
-  const sets = { body: [], detail: [], front: [], rear: [] };
+  const sets = { body: [], detail: [], front: [], rear: [], solo: [], driver: [], bars: [] };   // solo / driver / bars : version « joueur » (vue cabine, js/cockpit.js) : détail sans le haut du conducteur ni le guidon, qui deviennent des pièces à part
   const put = (set, g, col) => { if (g.index) g = g.toNonIndexed(); for (const a of ['uv', 'uv1', 'uv2']) if (g.attributes[a]) g.deleteAttribute(a); if (!g.attributes.normal) g.computeVertexNormals();
-    if (set === 'detail') { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-    sets[set].push(g); };
+    if (set === 'detail' || set === 'driver' || set === 'bars') { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+    if (set === 'detail') { sets.detail.push(g); sets.solo.push(g); } else if (set === 'driver' || set === 'bars') { sets.detail.push(g); sets[set].push(g); } else sets[set].push(g); };   // le trafic garde tout dans detail
   const box = (set, col, sx, sy, sz, x, y, z, rz = 0) => { const g = new THREE.BoxGeometry(sx, sy, sz); if (rz) g.rotateZ(rz); g.translate(x, y, z); put(set, g, col); };
   const tube = (set, col, r, a, b, seg = 7) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), seg, 1);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); g.translate((A.x + B.x)/2, (A.y + B.y)/2, (A.z + B.z)/2); put(set, g, col); };
@@ -33,9 +33,9 @@ export function buildKatakatani() {
   disc('front', [1, 1, 1], 0.095, 0.01, 1.153, 1.02, 0, 16);   // verre du phare
   for (const s of [-1, 1]) { tube('detail', CHROME, 0.008, [1.0, 1.0, 0.09*s], [1.02, 1.0, 0.19*s]); ball('detail', [1, 0.48, 0.05], 0.035, 1.03, 1.0, 0.2*s, 1.3, 1, 1); }   // clignotants orange
   box('detail', DARK, 0.1, 0.07, 0.2, 0.93, 1.11, 0);   // compteurs
-  tube('detail', CHROME, 0.014, [0.9, 1.15, -0.2], [0.9, 1.15, 0.2]);
-  for (const s of [-1, 1]) { tube('detail', CHROME, 0.014, [0.9, 1.15, 0.2*s], [0.82, 1.19, 0.33*s]); tube('detail', DARK, 0.022, [0.82, 1.19, 0.33*s], [0.8, 1.2, 0.42*s]);   // guidon large, poignées
-    tube('detail', CHROME, 0.007, [0.86, 1.17, 0.26*s], [0.86, 1.42, 0.3*s]); disc('detail', DARK, 0.05, 0.015, 0.86, 1.45, 0.31*s, 10); }   // rétroviseurs
+  tube('bars', CHROME, 0.014, [0.9, 1.15, -0.2], [0.9, 1.15, 0.2]);
+  for (const s of [-1, 1]) { tube('bars', CHROME, 0.014, [0.9, 1.15, 0.2*s], [0.82, 1.19, 0.33*s]); tube('bars', DARK, 0.022, [0.82, 1.19, 0.33*s], [0.8, 1.2, 0.42*s]);   // guidon large, poignées
+    tube('bars', CHROME, 0.007, [0.86, 1.17, 0.26*s], [0.86, 1.42, 0.3*s]); disc('bars', DARK, 0.05, 0.015, 0.86, 1.45, 0.31*s, 10); }   // rétroviseurs
   // cadre, réservoir, moteur, selle
   tube('detail', DARK, 0.03, [0.96, 0.98, 0], [0.62, 0.62, 0]); tube('detail', DARK, 0.03, [0.62, 0.62, 0], [0.05, 0.62, 0]);
   ball('body', null, 0.2, 0.68, 0.93, 0, 1.45, 0.55, 0.72);   // réservoir peint
@@ -49,12 +49,12 @@ export function buildKatakatani() {
   for (const s of [-1, 1]) tube('detail', CHROME, 0.014, [0.5, 0.36, 0.08*s], [0.5, 0.36, 0.24*s]);   // repose-pieds
 
   // ================= conducteur =================
-  { const g = new THREE.BoxGeometry(0.24, 0.5, 0.36); g.rotateZ(-0.18); g.translate(0.31, 1.18, 0); put('detail', g, SHIRT); }
-  ball('detail', SKIN, 0.1, 0.42, 1.56, 0, 0.95, 1.1, 0.9); ball('detail', CAP, 0.105, 0.42, 1.62, 0, 1, 0.55, 0.95); box('detail', CAP, 0.1, 0.015, 0.16, 0.53, 1.6, 0);   // tête, casquette
-  tube('detail', SKIN, 0.04, [0.41, 1.38, 0], [0.42, 1.48, 0]);
+  { const g = new THREE.BoxGeometry(0.24, 0.5, 0.36); g.rotateZ(-0.18); g.translate(0.31, 1.18, 0); put('driver', g, SHIRT); }
+  ball('driver', SKIN, 0.1, 0.42, 1.56, 0, 0.95, 1.1, 0.9); ball('driver', CAP, 0.105, 0.42, 1.62, 0, 1, 0.55, 0.95); box('driver', CAP, 0.1, 0.015, 0.16, 0.53, 1.6, 0);   // tête, casquette
+  tube('driver', SKIN, 0.04, [0.41, 1.38, 0], [0.42, 1.48, 0]);
   for (const s of [-1, 1]) {
     tube('detail', PANTS, 0.068, [0.26, 0.95, 0.11*s], [0.58, 0.9, 0.15*s]); tube('detail', PANTS, 0.056, [0.58, 0.9, 0.15*s], [0.52, 0.42, 0.18*s]); box('detail', DARK, 0.2, 0.07, 0.09, 0.56, 0.38, 0.19*s);   // jambes, pieds
-    tube('detail', SHIRT, 0.048, [0.38, 1.38, 0.19*s], [0.58, 1.2, 0.27*s]); tube('detail', SKIN, 0.038, [0.58, 1.2, 0.27*s], [0.8, 1.19, 0.31*s]);   // bras
+    tube('driver', SHIRT, 0.048, [0.38, 1.38, 0.19*s], [0.58, 1.2, 0.27*s]); tube('driver', SKIN, 0.038, [0.58, 1.2, 0.27*s], [0.8, 1.19, 0.31*s]);   // bras
   }
 
   // ================= benne =================
@@ -87,7 +87,8 @@ export function buildKatakatani() {
   for (const s of [-1, 1]) { box('rear', null, 0.02, 0.08, 0.2, BX0 - 0.025, 0.54, 0.42*s); box('detail', [1, 0.5, 0.05], 0.021, 0.08, 0.05, BX0 - 0.026, 0.54, 0.555*s); box('detail', DARK, 0.03, 0.1, 0.28, BX0 - 0.01, 0.54, 0.45*s); }
   box('detail', [0.92, 0.92, 0.88], 0.012, 0.11, 0.24, BX0 - 0.03, 0.5, 0);
 
-  const out = {}; for (const k in sets) { const m = mergeGeometries(sets[k]); if (k !== 'detail') m.deleteAttribute('color'); out[k] = m; }
+  const out = {}; for (const k in sets) { const m = mergeGeometries(sets[k]); if (!['detail', 'solo', 'driver', 'bars'].includes(k)) m.deleteAttribute('color'); out[k] = m; }
+  out.detailSolo = out.solo; out.drvGeo = out.driver; { const BP = [0.9, 1.15, 0]; out.bars.translate(-BP[0], -BP[1], -BP[2]); out.steer = { geo: out.bars, pos: BP, axis: [-0.26, 0.97, 0], gain: 1 }; }   // guidon : tourne avec la direction
   // roue : pneu ballon noir + jante grise à moyeu
   const pc = (g, c) => { g = g.toNonIndexed(); g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n*3); for (let i = 0; i < n; i++) a.set(c, i*3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const w = mergeGeometries([pc(new THREE.CylinderGeometry(R, R, 0.17, 16), RUBBER), pc(new THREE.CylinderGeometry(R*0.6, R*0.6, 0.175, 12), [0.55, 0.56, 0.6]), pc(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 8), CHROME)]);

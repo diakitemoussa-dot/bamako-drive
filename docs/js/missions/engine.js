@@ -70,7 +70,7 @@ export class Missions {
   _spawnPickup() {
     const g = this.graph, p = this.player; if (!g || !p) return false;
     for (let k = 0; k < 60; k++) {
-      const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.level !== 0 || e.bridge || e.len < 40) continue;
+      const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.noCar || e.level !== 0 || e.bridge || e.len < 40) continue;
       const i = Math.min(e.n - 3, Math.max(2, (e.n*(0.3 + Math.random()*0.4)) | 0)), x = g.px(e, i), z = g.pz(e, i), d = Math.hypot(x - p.x, z - p.z); if (d < 120 || d > 480) continue;
       if (this.pickups.some(q => Math.hypot(q.x - x, q.z - z) < 150)) continue;
       const y = this.world.ground(x, z, null); if (y === null) continue;
