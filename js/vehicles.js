@@ -9,7 +9,7 @@ import { BODY_SPECS, buildCarGeometry, buildCarProxyGeometry } from './ny_cars.j
 import { withReflection } from './reflections.js';
 import { loadHeroModel, HeroModel } from './hero_model.js';   // conducteur 3D du joueur (personnage du jeu)
 export const KINDS = ['taxi', 'sedan', 'suv', 'pickup', 'sotrama', 'truck', 'moto', 'tricycle'];
-export const NAMES = { taxi: 'Taxi', sedan: 'Berline', suv: '4x4', pickup: 'Pick-up', sotrama: 'Sotrama', truck: 'Camion', moto: 'Moto Jakarta', tricycle: 'Katakatani' };
+export const NAMES = { taxi: 'Taxi', sedan: 'Berline', suv: '4x4', pickup: 'Pick-up', sotrama: 'Sotrama', truck: 'Beni Ba', moto: 'Moto Jakarta', tricycle: 'Katakatani' };
 export const PHYS = {   // vmax m/s, a0 m/s2 (0-30 km/h), grip, steer max (rad), brake m/s2
   taxi: { vmax: 44, a0: 5.6, grip: 1.05, steer: 0.62, brake: 9.5, mass: 1300 }, sedan: { vmax: 50, a0: 6.2, grip: 1.1, steer: 0.62, brake: 10, mass: 1250 },
   suv: { vmax: 47, a0: 5.4, grip: 1.0, steer: 0.58, brake: 9.5, mass: 1900 }, pickup: { vmax: 42, a0: 4.8, grip: 0.95, steer: 0.58, brake: 9, mass: 1900 },

@@ -55,7 +55,7 @@ const E = [
   ['Aii ! Doucement dans les virages !', 'Ayiii! Dɔɔnin dɔɔnin sira lamini na!'],
   ['Ouh là ! Ça tourne trop vite !', 'Ayiwa! A bɛ wili teliya kosɛbɛ!'],
   // --- sotrama et passagers (sotrama.js, scenarios.js) ---
-  ['Passagers', 'Taama mɔgɔw'], ['L’apprenti', 'Gaindé'],
+  ['Passagers', 'Taama mɔgɔw'], ['Le prentikai', 'Prentikai'],
   ['Bamako ! Bamako ! Monte, monte, il reste des places !', 'Bamakɔ! Bamakɔ! Don, don, yɔrɔ bɛ yen!'],
   ['Une place devant, une place derrière !', 'Yɔrɔ kelen bɛ ɲɛfɛ, yɔrɔ kelen bɛ kɔfɛ!'],
   ['Arrête-toi ! On descend, tu conduis trop mal !', 'Jɔ! An bɛ jigin, i bɛ mobili bila jugu!'],
@@ -66,7 +66,7 @@ const E = [
   // --- livraisons : marchandises (scenarios.js) ---
   ['Poulet braisé', 'Sisɛ jɛnnen'], ['Médicaments', 'Fura'], ['Attaya et pain', 'Ataya ni buru'], ['Dossiers', 'Sɛbɛnw'], ['Colis de la boutique', 'Butiki kolisi'],
   ['Sacs de charbon', 'Ɲɛgɛn sakɔw'], ['Bidons d’eau', 'Ji bidɔnw'], ['Légumes du marché', 'Sugu nakɔw'], ['Mil et arachides', 'Ŋɔ ni tiga'],
-  ['Moutons de Tabaski', 'Sagadon sagaw'], ['Tomates du Grand Marché', 'Sugu belebele tomatiw'], ['Matériaux de chantier', 'Baarayɔrɔ fɛnw'],
+  ['Moutons de Seliba', 'Sagadon sagaw'], ['Tomates du Grand Marché', 'Sugu belebele tomatiw'], ['Matériaux de chantier', 'Baarayɔrɔ fɛnw'],
   ['Sacs de ciment', 'Siman sakɔw'], ['Mangues de Sikasso', 'Sikaso mangorow'], ['Sacs de riz', 'Malo sakɔw'], ['Beurre de karité', 'Shi'],
   // --- livraisons : ce que disent l'expéditeur (give) et le destinataire (get) ---
   ['Voilà le poulet braisé du maquis, il doit arriver CHAUD ! Va vite, Jakarta !', 'A in ye sisɛ jɛnnen ye, a ka kan ka se yen a goni! Taa teliya, Jakarta!'],
@@ -87,7 +87,7 @@ const E = [
   ['Frais comme ce matin, merci !', 'A sumaman i n’a fɔ bi sɔgɔma, i ni ce!'],
   ['Mil et arachides à porter à la boutique. Bonne route !', 'Ŋɔ ni tiga ka kan ka taa butiki la. Sira ɲuman!'],
   ['Merci, ta livraison arrive au bon moment.', 'I ni ce, i ka na ni a nana waati ɲuman na.'],
-  ['Deux beaux moutons pour la Tabaski ! Ne freine pas trop fort, ils sont nerveux.', 'Saga fila ɲumanw ye Sagadon ta ye! I kana jɔ ni fanga ye, u bɛ siran.'],
+  ['Deux beaux moutons pour la Seliba ! Ne freine pas trop fort, ils sont nerveux.', 'Saga fila ɲumanw ye Sagadon ta ye! I kana jɔ ni fanga ye, u bɛ siran.'],
   ['Quels beaux moutons ! Que Dieu t’accorde une longue vie, voilà.', 'Saga ɲuman ye nin ye! Ala ka i ka ɲɛnamaya jan, a in ye i ta ye.'],
   ['Les caisses de tomates pour la revendeuse. Elles sont fragiles, hein !', 'Tomati kisɛw ye feerekɛmuso ta ye. U bɛ tiɲɛ teliya, i kɔlɔsi!'],
   ['Pas une tomate abîmée, bravo chauffeur !', 'Tomati kelen ma tiɲɛ, i ni ce shɔfɛri!'],

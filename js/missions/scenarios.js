@@ -1,5 +1,5 @@
 // Scénarios locaux (Bamako / Mali) : ce qu'on transporte, ce que disent l'expéditeur et le destinataire.
-// fragile : sensibilité aux chocs et à la vitesse (1 = normal) ; base + perKm : prix en FCFA ; hot : livraison urgente (le client annule si tu es trop en retard)
+// fragile : sensibilité aux chocs et à la vitesse (1 = normal) ; base + perKm : prix en francs ; hot : livraison urgente (le client annule si tu es trop en retard)
 
 /** réglages par type de véhicule de livraison : distance des trajets, vitesse de référence (m/s) pour le délai */
 export const DELIVERY = {
@@ -24,7 +24,7 @@ export const JOBS = {
     { item: 'Mil et arachides', icon: '🌾', fragile: 0.8, base: 650, perKm: 600, give: 'Mil et arachides à porter à la boutique. Bonne route !', get: 'Merci, ta livraison arrive au bon moment.' },
   ],
   pickup: [
-    { item: 'Moutons de Tabaski', icon: '🐑', fragile: 1.4, base: 1500, perKm: 900, give: 'Deux beaux moutons pour la Tabaski ! Ne freine pas trop fort, ils sont nerveux.', get: 'Quels beaux moutons ! Que Dieu t’accorde une longue vie, voilà.' },
+    { item: 'Moutons de Seliba', icon: '🐑', fragile: 1.4, base: 1500, perKm: 900, give: 'Deux beaux moutons pour la Seliba ! Ne freine pas trop fort, ils sont nerveux.', get: 'Quels beaux moutons ! Que Dieu t’accorde une longue vie, voilà.' },
     { item: 'Tomates du Grand Marché', icon: '🍅', fragile: 1.5, base: 1200, perKm: 800, give: 'Les caisses de tomates pour la revendeuse. Elles sont fragiles, hein !', get: 'Pas une tomate abîmée, bravo chauffeur !' },
     { item: 'Matériaux de chantier', icon: '🧱', fragile: 0.7, base: 1500, perKm: 900, give: 'Briques et fer à béton pour le chantier. Ça tient bien, tu peux rouler.', get: 'Le maçon t’attendait. Merci, voilà ton argent.' },
   ],
@@ -37,5 +37,5 @@ export const JOBS = {
 };
 export const pickJob = kind => { const a = JOBS[kind]; return a[(Math.random()*a.length) | 0]; };
 
-/** phrases de l'apprenti du sotrama (« le gaindé ») */
+/** phrases de l'apprenti du sotrama (« le prentikai ») */
 export const SOTRAMA_CALLS = ['Bamako ! Bamako ! Monte, monte, il reste des places !', 'Vite vite, ça part ! Direction {last} !', 'Une place devant, une place derrière !'];

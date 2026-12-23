@@ -1,11 +1,11 @@
 // Tarification : prix juste selon la distance, personnalité du client, marchandage.
 const round250 = v => Math.max(250, Math.round(v/250)*250);
-export const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+export const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' francs';
 
 export const NAMES_F = ['Awa', 'Fatoumata', 'Mariam', 'Aminata', 'Oumou', 'Kadiatou', 'Rokia', 'Nana'];
 const NAMES_M = ['Mamadou', 'Ibrahim', 'Seydou', 'Adama', 'Moussa', 'Bakary', 'Boubacar', 'Souleymane'];
 
-/** prix « normal » d'une course : prise en charge + kilomètre (arrondi à 250 FCFA) */
+/** prix « normal » d'une course : prise en charge + kilomètre (arrondi à 250 francs) */
 export const fairPrice = distM => round250(500 + 450*distM/1000);
 
 /** client aléatoire : tolérance = combien il accepte de payer par rapport au prix normal */

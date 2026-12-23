@@ -22,7 +22,7 @@ function profile(who) {
   const real = voices.filter(v => (female ? FEM_RE : MALE_RE).test(v.name)), other = voices.filter(v => (female ? MALE_RE : FEM_RE).test(v.name));
   let voice = real.length ? real[Math.floor(p1*real.length) % real.length] : null, shifted = false;
   if (!voice) { voice = (voices.find(v => !(female ? MALE_RE : FEM_RE).test(v.name)) || voices[0] || null); shifted = !female && !!voice && !MALE_RE.test(voice.name); }   // pas de voix d'homme : on baisse la hauteur d'une voix de femme
-  const base = female ? 1.12 + 0.28*p1 : who === "L’apprenti" ? 0.95 + 0.2*p1 : shifted ? 0.5 + 0.18*p1 : 0.8 + 0.2*p1;
+  const base = female ? 1.12 + 0.28*p1 : who === "Le prentikai" ? 0.95 + 0.2*p1 : shifted ? 0.5 + 0.18*p1 : 0.8 + 0.2*p1;
   return { voice, pitch: base, rate: 0.93 + 0.17*p2, kind };
 }
 /** exclamations et réactions des passagers (dites ET affichées) : on tire une phrase au hasard pour que ça ne se répète pas */
@@ -39,7 +39,7 @@ export const reaction = kind => { const a = LINES[kind] || LINES.crash; return a
 /** dit une réaction sans couper trop souvent (1,3 s minimum entre deux) */
 export function react(who, text) { const n = performance.now(); if (n - lastReact < 1300) return; lastReact = n; const r = tr(text); if (getLang() === 'bm' && playBm(r.text, { prio: 0 })) return; speak(who, r.spoken, false, text); }
 /** les mots bambara tels qu'ils se prononcent, et sans emoji */
-const say = t => t.replace(/\bI ni ce\b/gi, 'i ni tché').replace(/\bA(?:ï|i)+e?(?![a-zà-ÿ])/g, 'aïe').replace(/\bOuille\b/gi, 'ouille').replace(/\bFCFA\b/g, 'francs CFA').replace(/\(([^)]*)\)/g, ', $1,').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/\s+/g, ' ').trim();
+const say = t => t.replace(/\bI ni ce\b/gi, 'i ni tché').replace(/\bA(?:ï|i)+e?(?![a-zà-ÿ])/g, 'aïe').replace(/\bOuille\b/gi, 'ouille').replace(/\bFCFA\b/g, 'francs').replace(/\(([^)]*)\)/g, ', $1,').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/\s+/g, ' ').trim();
 /** ton de chaque phrase selon ce qu'elle dit */
 function mood(s) {
   if (/a[ïi]+e?\b|ouille|allah ?!|aii/i.test(s) && /!/.test(s) && s.length < 40) return { dp: 0.24, dr: 1.2, vol: 1 };   // cri / douleur
