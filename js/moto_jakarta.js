@@ -69,11 +69,11 @@ export function buildJakarta(opts = {}) {
 
   // --- tête de guidon : cache, phare, clignotants, guidon, poignées, rétroviseurs
   side('body', [1, 1, 1], [[0.33, 1.0], [0.38, 1.12], [0.5, 1.16], [0.575, 1.1], [0.56, 1.03], [0.5, 0.98]], 0.3, 0.02);
-  box(ride ? 'front' : 'fixed', [0.95, 0.95, 0.88], 0.03, 0.07, 0.16, 0.585, 1.07, 0); for (const z of [-0.12, 0.12]) box('fixed', [0.98, 0.55, 0.08], 0.04, 0.05, 0.05, 0.575, 1.08, z);
+  box(ride ? 'front' : 'fixed', [0.95, 0.95, 0.88], 0.03, 0.07, 0.16, 0.585, 1.07, 0); for (const z of [-0.12, 0.12]) box('fixed', [0.6, 0.33, 0.05], 0.04, 0.05, 0.05, 0.575, 1.08, z);
   tube(BS, CHROME, 0.014, [0.44, 1.12, -0.33], [0.44, 1.12, 0.33], 6); for (const z of [-0.3, 0.3]) tube(BS, DARK, 0.022, [0.44, 1.12, z*0.82], [0.44, 1.12, z*1.12], 8);
   for (const s of [-1, 1]) { tube(BS, DARK, 0.008, [0.44, 1.14, s*0.2], [0.4, 1.36, s*0.27], 5); ball(BS, DARK, 0.055, 0.4, 1.38, s*0.28, 0.35, 1, 1.25); }
 
-  if (ride) { for (const s of [-1, 1]) { tube('fixed', CHROME, 0.011, [-0.89, 0.84, 0.28*s], [-0.89, 1.0, 0.28*s], 5); tube('fixed', CHROME, 0.011, [-0.9, 0.84, 0.12*s], [-0.89, 0.84, 0.28*s], 5); }   // tiges de clignotants arrière (le code du joueur les pose aux coins du détail : x min + 0,06, z ±0,28)
+  if (ride) { for (const s of [-1, 1]) { tube('fixed', CHROME, 0.011, [-0.89, 0.84, 0.28*s], [-0.89, 1.0, 0.28*s], 5); tube('fixed', CHROME, 0.011, [-0.9, 0.84, 0.12*s], [-0.89, 0.84, 0.28*s], 5); box('fixed', [0.6, 0.33, 0.05], 0.045, 0.05, 0.06, -0.9, 1.03, 0.28*s); }   // + clignotant orange au bout de la tige   // tiges de clignotants arrière (le code du joueur les pose aux coins du détail : x min + 0,06, z ±0,28)
     if (opts.riders !== false) addRiders({ put, box, tube, ball }); }   // riders: false = moto du joueur (le conducteur est le personnage du jeu, voir vehicles.js)
   const out = {}; for (const k in sets) { if (!sets[k].length) { if (ride) out[k] = null; continue; } out[k] = mergeGeometries(sets[k]); if (ride && (k === 'front' || k === 'rear' || k === 'body')) out[k].deleteAttribute('color'); }
   return out;

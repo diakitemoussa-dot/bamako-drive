@@ -64,9 +64,14 @@ function nyUniforms(spec, lift) {
     uChrome: { value: spec.chrome ? 1 : 0 }, uZ: { value: new THREE.Vector2(spec.zFront, spec.zRear) }, uCowl: { value: (spec.cabin && spec.cabin.cowl) || 0.8 },
     uSeats: { value: V4((spec.interior && spec.interior.seats) || []) }, uRoofF: { value: spec.cabin.roofFront }, uRoofR: { value: spec.cabin.roofRear }, uDeck: { value: spec.cabin.deck },
     uRoofY: { value: L(curveAt(spec.cabin.roofY, (spec.cabin.roofFront + spec.cabin.roofRear)/2)) }, uDashY: { value: belt + 0.03 },
-    uBand: { value: spec.name === 'bamakoTaxi' ? 0.5 : 0 }, uSot: { value: spec.name === 'sotrama' ? 1 : 0 }, uSlide: { value: new THREE.Vector3(...(spec.slidingDoor || [0, 0, 0])) }, uBandCol: { value: new THREE.Color(0.035, 0.5, 0.14) }, uCP: { value: 0 } };   // taxi de Bamako : bande verte en bas de caisse
+    uBand: { value: spec.name === 'bamakoTaxi' ? 0.5 : 0 }, uWear: { value: { bamakoTaxi: 1, sedan: 0.6, suv: 0.45, pickup: 0.7, sotrama: 0.55 }[spec.name] || 0 }, uSot: { value: spec.name === 'sotrama' ? 1 : 0 }, uSlide: { value: new THREE.Vector3(...(spec.slidingDoor || [0, 0, 0])) }, uBandCol: { value: new THREE.Color(0.035, 0.5, 0.14) }, uCP: { value: 0 } };   // taxi de Bamako : bande verte en bas de caisse
 }
 const OBJ_VS = (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = position; vObjN = normal;');
+// taxi de Bamako : bruit de valeur (usure de la peinture, poussière)
+const TAXI_GLSL = `
+float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), f.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+`;
 const BODY_FS = `
   { vec3 c = diffuseColor.rgb; float Z = vObj.x, X = abs(vObj.z), Y = vObj.y; vec3 N = normalize(vObjN);
     bool side = abs(N.z) > 0.55, fr = N.x > 0.5, rr = N.x < -0.5, top = N.y > 0.6; float seam = 0.0;
@@ -79,7 +84,13 @@ const BODY_FS = `
       if (side && vObj.z > 0.0 && Z < uSlide.x && Z > uSlide.y && Y > uSill + 0.06 && Y < 1.78) c = vec3(0.025, 0.022, 0.02);   // porte latérale ouverte : intérieur sombre
     }
     if (uBand > 0.0 && Y < uBand && !top) c = uBandCol * (0.92 + 0.08 * fract(sin(dot(floor(vObj.xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453));   // bande verte (taxi de Bamako)
-    float dd = min(min(abs(Z - uDoors.x), abs(Z - uDoors.y)), min(abs(Z - uDoors.z), abs(Z - uDoors.w)));
+    if (uWear > 0.0) {   // vieux véhicules (taxi surtout) : peinture fatiguée, poussière rouge en bas, bosses, toit délavé
+      vec2 wp = side ? vec2(Z, Y) : (fr || rr) ? vec2(vObj.z, Y) : vec2(Z, vObj.z); float n1 = tNoise(wp*5.0 + vInst*31.0), n2 = tNoise(wp*21.0 + vInst*17.0);
+      c *= 1.0 - uWear*(0.12 - 0.16*n1); c = mix(c, vec3(0.52, 0.34, 0.19), (1.0 - smoothstep(0.3, 0.95, Y))*(0.2 + 0.5*n2)*0.42*uWear);
+      if (!top) c *= 1.0 - 0.2*uWear*smoothstep(0.7, 0.8, tNoise(wp*3.5 + vInst*57.0));
+      if (top) c = mix(c, c*vec3(1.0, 0.93, 0.72), 0.45*uWear*tNoise(wp*2.5 + vInst*9.0));   // toit et capot délavés par le soleil
+    }
+    float dd =min(min(abs(Z - uDoors.x), abs(Z - uDoors.y)), min(abs(Z - uDoors.z), abs(Z - uDoors.w)));
     if (side && Y > uSill + 0.05 && Y < uBelt - 0.015) seam = max(seam, 1.0 - smoothstep(0.004, 0.01, dd));                              // joints de portières
     float hd = min(min(abs(Z - uHandles.x), abs(Z - uHandles.y)), min(abs(Z - uHandles.z), abs(Z - uHandles.w)));
     if (side && hd < 0.085 && abs(Y - uHandleY) < 0.016) c = uChrome > 0.5 ? vec3(0.78, 0.79, 0.81) : c*0.45;                             // poignées
@@ -99,9 +110,9 @@ const BODY_FS = `
 function bodyMaterial(U, color) {
   const m = new THREE.MeshPhongMaterial({ color: color ? new THREE.Color().setRGB(...color) : 0xffffff, shininess: 70, specular: 0x4a4a4a });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
-    sh.vertexShader = OBJ_VS(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute float partId; varying float vPartB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPartB = partId;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN; varying float vPartB; uniform vec4 uDoors, uHandles, uPillars, uGrille, uIntake; uniform float uBelt, uHandleY, uSill, uClad, uHood, uChrome, uCowl, uRoofF, uRoofR, uBand, uSot, uRoofY, uDeck, uCP; uniform vec3 uBandCol, uSlide; uniform vec2 uPlates, uLid, uZ;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vPartB > 0.5 && vPartB < 1.5 && (uCP > 0.5 || (!(normalize(vObjN).y > 0.72 && vObj.x < uRoofF - 0.05 && vObj.x > uRoofR + 0.12) && !(uSot > 0.5 && (vObj.x < uRoofR - 0.02 || vObj.y > uRoofY - 0.1))))) discard;\n  if (uCP > 0.5 && normalize(vObjN).y > 0.2 && vObj.x < uCowl - 0.03 && vObj.x > uDeck + 0.02 && vObj.y > uBelt - 0.3 && vObj.y < uRoofY - 0.2) discard;')   // morceau d'habitacle : la carrosserie n'en garde que le toit
+    sh.vertexShader = OBJ_VS(sh.vertexShader).replace('#include <common>', '#include <common>\nattribute float partId; varying float vPartB; varying float vInst;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPartB = partId;\n  #ifdef USE_INSTANCING\n    vInst = fract(sin(float(gl_InstanceID)*12.9898 + 4.1)*43758.5453);\n  #else\n    vInst = 0.37;\n  #endif');   // vInst : une valeur par voiture du trafic (numéro de taxi, usure)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN; varying float vPartB; varying float vInst; uniform vec4 uDoors, uHandles, uPillars, uGrille, uIntake; uniform float uBelt, uHandleY, uSill, uClad, uHood, uChrome, uCowl, uRoofF, uRoofR, uBand, uWear, uSot, uRoofY, uDeck, uCP; uniform vec3 uBandCol, uSlide; uniform vec2 uPlates, uLid, uZ;\n' + TAXI_GLSL)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vPartB > 0.5 && vPartB < 1.5 && (uCP > 0.5 || (!(uSot < 0.5 && normalize(vObjN).y > 0.72 && vObj.x < uRoofF - 0.05 && vObj.x > uRoofR + 0.12) && !(uSot > 0.5 && (vObj.x < uRoofR - 0.02 || vObj.y > uRoofY - (normalize(vObjN).x > 0.3 ? 0.22 : 0.1)))))) discard;\n  if (uCP > 0.5 && normalize(vObjN).y > 0.2 && vObj.x < uCowl - 0.03 && vObj.x > uDeck + 0.02 && vObj.y > uBelt - 0.3 && vObj.y < uRoofY - 0.2) discard;')   // morceau d'habitacle : la carrosserie n'en garde que le toit
       .replace('#include <color_fragment>', '#include <color_fragment>' + BODY_FS); };
   m.customProgramCacheKey = () => 'nyBody'; return withReflection(m, 0.45);   // peinture vernie : reflète la ville
 }
@@ -124,8 +135,8 @@ function glassMaterial(U, color) {
   vDirObj = transpose(mat3(mw)) * ((mw * vec4(position, 1.0)).xyz - cameraPosition);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vObj; varying vec3 vObjN; varying float vPart; varying vec3 vDirObj; varying float vOcc; varying vec3 vBC;
-uniform vec4 uPillars; uniform vec4 uSeats; uniform float uCowl, uRoofF, uRoofR, uDeck, uRoofY, uBelt, uDashY;`)
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vPart > 0.5 && vPart < 1.5 && (normalize(vObjN).y > 0.72 && vObj.x < uRoofF - 0.05 && vObj.x > uRoofR + 0.12)) discard;')   // le toit est dessiné par la carrosserie
+uniform vec4 uPillars; uniform vec4 uSeats; uniform float uCowl, uRoofF, uRoofR, uDeck, uRoofY, uBelt, uDashY, uSot;`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (uSot > 0.5 && vObj.y > uRoofY - (normalize(vObjN).x > 0.3 ? 0.22 : 0.1)) discard;\n  if (vPart > 0.5 && vPart < 1.5 && (uSot < 0.5 && normalize(vObjN).y > 0.72 && vObj.x < uRoofF - 0.05 && vObj.x > uRoofR + 0.12)) discard;')   // le toit est dessiné par la carrosserie
       .replace('#include <color_fragment>', `#include <color_fragment>
         float glass = (vPart > 0.5 && vPart < 1.5) ? 1.0 : 0.0, frit = 0.0, dust = 0.0, pil = 0.0; vec3 Nn = normalize(vObjN);
         bool ws = glass > 0.5 && Nn.x > 0.3, bl = glass > 0.5 && Nn.x < -0.3, sw = glass > 0.5 && !ws && !bl;
@@ -200,29 +211,35 @@ function signMaterial(sign) {
 
 // ---------- avant construit par le code (phares, clignotants, calandre, pare-chocs) : taxi et sotrama de Bamako ----------
 // repère New York (x côté, y haut, z avant), avant la rotation ; la surface avant est trouvée en projetant les triangles de la carrosserie
-function frontSurf(g) {
+function frontSurf(g, back) {   // back : surface arrière (la plus reculée) au lieu de la surface avant
   const A = g.attributes.position.array, I = g.index.array, tris = [];
   for (let t = 0; t < I.length; t += 3) { const a = I[t]*3, b = I[t + 1]*3, c = I[t + 2]*3; const ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], vx = A[c] - A[a], vy = A[c + 1] - A[a + 1], vz = A[c + 2] - A[a + 2];
-    const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, L = Math.hypot(nx, ny, nz) || 1; if (Math.abs(nz/L) > 0.25 && Math.max(A[a + 2], A[b + 2], A[c + 2]) > 0.5) tris.push([A[a], A[a + 1], A[a + 2], A[b], A[b + 1], A[b + 2], A[c], A[c + 1], A[c + 2]]); }
-  return (x, y) => { let best = -1e9; for (const q of tris) { const d = (q[4] - q[7])*(q[0] - q[6]) + (q[6] - q[3])*(q[1] - q[7]); if (Math.abs(d) < 1e-9) continue;
+    const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, L = Math.hypot(nx, ny, nz) || 1; if (Math.abs(nz/L) > 0.25 && (back ? Math.min(A[a + 2], A[b + 2], A[c + 2]) < -0.5 : Math.max(A[a + 2], A[b + 2], A[c + 2]) > 0.5)) tris.push([A[a], A[a + 1], A[a + 2], A[b], A[b + 1], A[b + 2], A[c], A[c + 1], A[c + 2]]); }
+  return (x, y) => { let best = back ? 1e9 : -1e9; for (const q of tris) { const d = (q[4] - q[7])*(q[0] - q[6]) + (q[6] - q[3])*(q[1] - q[7]); if (Math.abs(d) < 1e-9) continue;
       const l1 = ((q[4] - q[7])*(x - q[6]) + (q[6] - q[3])*(y - q[7]))/d, l2 = ((q[7] - q[1])*(x - q[6]) + (q[0] - q[6])*(y - q[7]))/d, l3 = 1 - l1 - l2;
-      if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue; best = Math.max(best, l1*q[2] + l2*q[5] + l3*q[8]); } return best < -1e8 ? null : best; };
+      if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue; const z = l1*q[2] + l2*q[5] + l3*q[8]; best = back ? Math.min(best, z) : Math.max(best, z); } return Math.abs(best) > 1e8 ? null : best; };
 }
 function frontKit(full, kind) {
-  const S = frontSurf(full), kit = [], lens = [];
+  const S = frontSurf(full), kit = [], lens = [], rl = [], bk = { 1: [], '-1': [] }, AMB = [0.95, 0.5, 0.06], ORA = [1, 0.45, 0.04];   // bk : doubles des éléments orange du taxi (clignotants), un par côté (js/signal.js les allume à la place d'un bloc rapporté)
   const zAt = (x0, x1, y0, y1) => { const zs = []; for (const x of [x0, (x0 + x1)/2, x1]) for (const y of [y0, (y0 + y1)/2, y1]) { const z = S(x, y); if (z !== null) zs.push(z); } return zs.length ? [Math.min(...zs), Math.max(...zs)] : null; };
   const add = (set, col, x0, x1, y0, y1, out = 0.01, deep = 0.04) => { for (const sg of [-1, 1]) { if (sg < 0 && x0 === -x1) continue; const a = sg > 0 ? x0 : -x1, b = sg > 0 ? x1 : -x0, zz = zAt(a, b, y0, y1); if (!zz) continue;
-      const zf = zz[1] + out, d = zf - zz[0] + deep, g = new THREE.BoxGeometry(b - a, y1 - y0, d).toNonIndexed(); g.translate((a + b)/2, (y0 + y1)/2, zf - d/2); g.deleteAttribute('uv');
+      const zf = zz[1] + out, d = zf - zz[0] + deep, g = new THREE.BoxGeometry(b - a, y1 - y0, d).toNonIndexed(); g.translate((a + b)/2, (y0 + y1)/2, zf - d/2); g.deleteAttribute('uv'); if (col === AMB || col === ORA) bk[sg].push(g.clone().translate(0, 0, 0.004));
       if (col) { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); kit.push(g); } else lens.push(g); } };
-  const BLK = [0.025, 0.025, 0.028], CHR = [0.72, 0.72, 0.74], ORA = [1, 0.45, 0.04], DGR = [0.12, 0.12, 0.13];
+  const BLK = [0.025, 0.025, 0.028], CHR = [0.72, 0.72, 0.74], DGR = [0.12, 0.12, 0.13];
+  const RS = frontSurf(full, true);
+  const addR = (rg, col, x0, x1, y0, y1, out = 0.01, deep = 0.05) => { for (const sg of [-1, 1]) { if (sg < 0 && x0 === -x1) continue; const a = sg > 0 ? x0 : -x1, b = sg > 0 ? x1 : -x0, zs = [];
+    for (const x of [a, (a + b)/2, b]) for (const y of [y0, (y0 + y1)/2, y1]) { const z = RS(x, y); if (z !== null) zs.push(z); } if (!zs.length) continue;
+    const zf = Math.min(...zs) - out, d = Math.max(...zs) - zf + deep, g = new THREE.BoxGeometry(b - a, y1 - y0, d).toNonIndexed(); g.translate((a + b)/2, (y0 + y1)/2, zf + d/2); g.deleteAttribute('uv'); if (col === AMB || col === ORA) bk[sg].push(g.clone().translate(0, 0, -0.004));
+    if (col) { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); kit.push(g); } else rg.push(g); } };
   if (kind === 'sotrama') {   // Mercedes T1 : phares rectangulaires dans un cadre noir, clignotants orange à côté, large calandre noire à lamelles, pare-chocs gris foncé
     add(1, BLK, -0.47, 0.47, 0.6, 0.9, 0.01);
     for (let k = 0; k < 6; k++) add(1, DGR, -0.44, 0.44, 0.63 + k*0.045, 0.65 + k*0.045, 0.02);
     add(1, BLK, 0.49, 0.9, 0.7, 0.9, 0.012); add(null, null, 0.52, 0.74, 0.725, 0.875, 0.022); add(1, ORA, 0.76, 0.87, 0.725, 0.875, 0.022);
     add(1, DGR, -0.95, 0.95, 0.34, 0.5, 0.07); add(1, [0.95, 0.93, 0.88], -0.22, 0.22, 0.38, 0.47, 0.085);
+    addR(rl, ORA, 0.8, 0.9, 0.62, 0.8, 0.02);   // clignotant arrière sur le bord extérieur du feu
     for (const x of [-0.7, 0, 0.7]) { const g = new THREE.SphereGeometry(0.035, 8, 6).toNonIndexed(); g.scale(1.4, 1, 0.8); g.translate(x, 2.34, 1.085); g.deleteAttribute('uv'); const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(ORA, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); kit.push(g); }   // feux de gabarit orange sur le toit
-  } else {   // Mercedes W124 : grands phares rectangulaires (verre clair + clignotant orange à l'extérieur) dans un cadre noir, liseré chromé
-    const SIL = [0.55, 0.56, 0.6], BUL = [1, 0.97, 0.85], AMB = [0.95, 0.5, 0.06];
+  } else if (kind === 'taxi') {   // Mercedes W124 : grands phares rectangulaires (verre clair + clignotant orange à l'extérieur) dans un cadre noir, liseré chromé
+    const SIL = [0.55, 0.56, 0.6], BUL = [1, 0.97, 0.85];
     const disc = (col, x, y, r0, r1, out) => { for (const sg of [-1, 1]) { const zl = zAt(0.34, 0.71, 0.585, 0.745), z0 = S(x, y), z = z0 === null ? null : Math.max(z0, zl ? zl[1] - 0.024 : z0); if (z === null) continue; const g = (r0 > 0 ? new THREE.RingGeometry(r0, r1, 20) : new THREE.CircleGeometry(r1, 20)).toNonIndexed(); g.translate(sg*x, y, z + out); g.deleteAttribute('uv');
       const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); kit.push(g); } };
     add(1, BLK, 0.31, 0.82, 0.56, 0.775, 0.01);                       // cadre noir, plus grand qu'avant
@@ -236,9 +253,22 @@ function frontKit(full, kind) {
     disc(BUL, 0.525, 0.665, 0, 0.05, 0.036);                           // ampoule
     add(1, AMB, 0.52, 0.66, 0.42, 0.46, 0.02);                         // feux dans le pare-chocs
     disc([0.2, 0.2, 0.21], 0.72, 0.43, 0.04, 0.052, 0.03); disc(BUL, 0.72, 0.43, 0, 0.04, 0.032);   // antibrouillards ronds
+    add(1, [0.09, 0.09, 0.1], -0.76, 0.76, 0.355, 0.4, 0.024);          // bande de pare-chocs en plastique noir (190)
+    // arrière : feux larges à nervures (rouge = feu de stop / veilleuse, orange = clignotant) dans un cadre noir, bande de pare-chocs noire
+    addR(rl, BLK, 0.3, 0.8, 0.585, 0.8, 0.008);                       // cadre noir des feux
+    addR(rl, null, 0.33, 0.65, 0.6, 0.785, 0.02);                       // verre rouge, vers l'intérieur (matière du feu de stop)
+    for (let k = 1; k < 3; k++) addR(rl, [0.1, 0.02, 0.02], 0.335, 0.645, 0.6 + k*0.062, 0.6 + k*0.062 + 0.006, 0.026);   // nervures
+    addR(rl, AMB, 0.66, 0.78, 0.6, 0.785, 0.02);        // clignotant orange sur le bord extérieur (côté de l'aile)
+    addR(rl, [0.09, 0.09, 0.1], -0.76, 0.76, 0.345, 0.405, 0.026);    // bande de pare-chocs noire
+  }
+  else {   // berline, 4x4, pick-up : clignotants orange sur le bord extérieur des phares et des feux (allumés par js/signal.js), pare-buffle du 4x4 et du pick-up
+    const G = { sedan: { f: [0.7, 0.79, 0.64, 0.765], r: [0.75, 0.84, 0.782, 0.892] }, suv: { f: [0.73, 0.82, 0.838, 0.968], r: [0.81, 0.9, 0.962, 1.074] }, pickup: { f: [0.895, 0.985, 0.995, 1.19], r: [0.86, 0.95, 0.86, 1.0] } }[kind];
+    if (G) { add(1, AMB, G.f[0], G.f[1], G.f[2], G.f[3], 0.016); addR(rl, AMB, G.r[0], G.r[1], G.r[2], G.r[3], 0.018); }
+    const BB = { suv: [0.42, 0.84, 0.09], pickup: [0.47, 0.93, 0.09] }[kind];
+    if (BB) { const [y0, y1, o] = BB, BG = [0.06, 0.06, 0.065]; add(1, BG, 0.3, 0.34, y0, y1, o, 0.05); add(1, BG, 0.62, 0.66, y0, y1, o, 0.05); add(1, BG, -0.66, 0.66, y1 - 0.035, y1, o, 0.05); }   // pare-buffle : quatre montants fins et une barre en haut
   }
   const m = (L) => { if (!L.length) return null; const g = mergeGeometries(L); g.computeVertexNormals(); return g; };
-  return { kit: m(kit), lens: m(lens) };
+  return { kit: m(kit), lens: m(lens), rl: m(rl), blink: bk[1].length ? { '-1': m(bk[1]), 1: m(bk[-1]) } : null };   // NY +x = côté gauche de la voiture (z négatif) : clés = côté du clignotant (-1 gauche)
 }
 
 function nyKind(k, base) {
@@ -246,8 +276,8 @@ function nyKind(k, base) {
   const lift = false ? (g) => { const a = g.attributes.position.array; for (let i = 1; i < a.length; i += 3) if (a[i] > 0.85) a[i] = 0.85 + (a[i] - 0.85)*1.45; g.attributes.position.needsUpdate = true; g.computeVertexNormals(); } : null;   // sotrama : monospace surélevé (vitres et toit), passages de roue intacts
   const full = buildCarGeometry(spec, false); if (lift) lift(full);
   const prox = buildCarProxyGeometry(spec); if (lift) lift(prox);
-  let front = lampGeometry(full, spec.front && spec.front.lamp, true); const rear = lampGeometry(full, spec.rear && spec.rear.lamp, false);
-  const FK = (k === 'sotrama' || k === 'taxi') ? frontKit(full, k) : null; if (FK) { if (FK.lens) front = FK.lens; if (FK.kit) FK.kit.rotateY(Math.PI/2); }   // phares visibles (la plaque d'origine ne trouvait pas la face avant)
+  let front = lampGeometry(full, spec.front && spec.front.lamp, true); let rear = lampGeometry(full, spec.rear && spec.rear.lamp, false);
+  const FK = frontKit(full, k); if (FK) { if (FK.lens) front = FK.lens; if (FK.rl) rear = FK.rl; if (FK.blink) for (const g of Object.values(FK.blink)) g.rotateY(Math.PI/2); if (FK.kit) FK.kit.rotateY(Math.PI/2); }   // phares visibles (la plaque d'origine ne trouvait pas la face avant)
   const cols = { 1: GLASS, 2: [0.04, 0.04, 0.045], 4: TRIM, 6: [0.98, 0.94, 0.78] };
   full.rotateY(Math.PI/2); prox.rotateY(Math.PI/2); for (const g of [front, rear]) if (g) g.rotateY(Math.PI/2);   // une seule rotation, avant le découpage (les morceaux partagent les mêmes sommets)
   const rz = [spec.cabin.roofRear, spec.cabin.roofFront];
@@ -261,9 +291,20 @@ function nyKind(k, base) {
   const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n*3); for (let i = 0; i < n; i++) a.set(c, i*3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
   const wg = mergeGeometries([paint(tyre, [0.035, 0.035, 0.04]), paint(hub, [0.62, 0.63, 0.66])]); wg.rotateX(Math.PI/2);
   const U = nyUniforms(spec, false);   // le sotrama a sa vraie hauteur (plus de rehausse)
-  return { ...base, len: spec.zFront - spec.zRear, wb: 2*wz, wheels, body, detail, front, rear, sign: sign || (FK && FK.kit) || null, proxy, wheelGeo: wg, smooth: true, ny: NY_OF[k], spec,
+  return { ...base, len: spec.zFront - spec.zRear, wb: 2*wz, wheels, body, detail, front, rear, sign: sign || (FK && FK.kit) || null, blink: (FK && FK.blink) || null, proxy, wheelGeo: wg, smooth: true, ny: NY_OF[k], spec,
     makeBody: (color) => { const UU = { ...U, uCP: { value: 0 } }, m = bodyMaterial(UU, color); m.userData.cp = UU.uCP; return m; },   // uCP : vue cabine (le couvercle de la carrosserie au niveau de la ceinture disparaît pour qu'on voie l'habitacle)
      bodyMat: bodyMaterial(U, null), detailMat: glassMaterial(U), makeDetail: (color) => glassMaterial(U, color), wheelMat: wheelMaterial(r), signMat: sign ? signMaterial(sign) : (FK && FK.kit ? new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x333333 }) : null) };
+}
+
+/** clignotants des véhicules faits en code (moto, katakatani, camion) : doubles des triangles orange déjà dessinés sur le véhicule, un lot par côté (-1 gauche = z négatif, 1 droite), décalés de 4 mm le long de leur normale ; js/signal.js les allume à la place d'un bloc rapporté */
+function amberBlink(g, ref) {
+  if (!g || !g.attributes.color) return null; const ng = g.index ? g.toNonIndexed() : g, P = ng.attributes.position.array, C = ng.attributes.color.array, out = { '-1': [], 1: [] };
+  for (let t = 0; t < P.length; t += 9) { const R = C[t], G = C[t + 1], B = C[t + 2]; if (Math.abs(R - ref[0]) > 0.025 || Math.abs(G - ref[1]) > 0.025 || Math.abs(B - ref[2]) > 0.025) continue; const cz = (P[t + 2] + P[t + 5] + P[t + 8])/3; if (Math.abs(cz) < 0.04) continue;
+    const ux = P[t + 3] - P[t], uy = P[t + 4] - P[t + 1], uz = P[t + 5] - P[t + 2], vx = P[t + 6] - P[t], vy = P[t + 7] - P[t + 1], vz = P[t + 8] - P[t + 2];
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx; const L = Math.hypot(nx, ny, nz) || 1; nx *= 0.004/L; ny *= 0.004/L; nz *= 0.004/L;
+    const a = out[cz < 0 ? '-1' : 1]; for (let v = 0; v < 9; v += 3) a.push(P[t + v] + nx, P[t + v + 1] + ny, P[t + v + 2] + nz); }
+  if (!out['-1'].length || !out[1].length) return null;
+  const mk = (a) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return b; }; return { '-1': mk(out['-1']), 1: mk(out[1]) };
 }
 
 /** camion à capot chargé (js/camion.js) : remplace la boîte du modèle exporté ; mêmes champs d'interface (len, wb, wheels, body, detail, front, rear, wheelGeo) */
@@ -301,6 +342,7 @@ export class Models {
       if (k === 'tricycle') { const B = buildKatakatani(); Object.assign(this.kinds[k], { len: B.len, wb: B.wb, wheels: B.wheels, body: B.body, detail: B.detail, front: B.front, rear: B.rear, sign: null, wheelGeo: B.wheelGeo, wheelMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), detailSolo: B.detailSolo, drvGeo: B.drvGeo, steer: B.steer }); }   // katakatani (js/katakatani.js) ; detailSolo / drvGeo / steer : version du joueur (conducteur et guidon à part)
       if (k === 'truck') this.kinds[k] = camionKind(this.kinds[k]);   // camion à capot chargé (js/camion.js)
       if (k === 'moto') this.kinds[k] = motoKind(this.kinds[k]);   // Jakarta avec pilote et passager (js/moto_jakarta.js)
+      if (k === 'tricycle' || k === 'truck' || k === 'moto') this.kinds[k].blink = amberBlink(this.kinds[k].detail, { moto: [0.6, 0.33, 0.05], truck: [1, 0.5, 0.05], tricycle: [1, 0.48, 0.05] }[k]);   // clignotants = éléments orange déjà dessinés (voir js/signal.js)
       if (NY_OF[k]) try { this.kinds[k] = nyKind(k, this.kinds[k]); } catch (e) { console.warn('carrosserie New York indisponible pour', k, e); }   // modèle de Slop New York
     }
     return this;
@@ -318,6 +360,8 @@ function makeDoor(K, color) {
   const sh = new THREE.Shape(); sh.moveTo(0, yBelt); sh.lineTo(-w, yBelt); sh.lineTo(-w, yTop); sh.lineTo(-w*0.32, yTop); sh.lineTo(0, yBelt + (yTop - yBelt)*0.28); sh.closePath();   // vitre trapézoïdale (montant avant incliné)
   const gl = new THREE.Mesh(new THREE.ShapeGeometry(sh), gm); gl.position.z = 0;
   pivot.add(lo, gl);
+  if (sp.name === 'bamakoTaxi') { const hb = 0.5, gr = new THREE.Mesh(new THREE.BoxGeometry(w, hb - yb, 0.052), new THREE.MeshLambertMaterial({ color: new THREE.Color(0.035, 0.5, 0.14), side: THREE.DoubleSide }));   // bande verte du bas de caisse aussi sur la portière qui s'ouvre
+    lo.geometry = new THREE.BoxGeometry(w, yBelt - hb, 0.05); lo.position.y = (hb + yBelt)/2; gr.position.set(-w/2, (yb + hb)/2, -0.02); gr.castShadow = gr.receiveShadow = false; pivot.add(gr); }
   g.position.set(x0, 0, 0); pivot.position.z = zo;
   for (const m of [lo, gl]) { m.castShadow = false; m.receiveShadow = false; }
   /** side : +1 / -1 (côté z de la voiture), amt : 0 fermée (masquée) .. 1 ouverte (~65°) */
