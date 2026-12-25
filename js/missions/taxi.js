@@ -28,6 +28,9 @@ export class TaxiRide {
   }
   hurt(n, why) { if (this.phase !== 'drive') return; this.client.patience = Math.max(0, this.client.patience - n); if (why) { this.E.toast(why, 'bad', 1.6); say(this.client.name, why); } }
 
+  /** le client s'assoit dans l'habitacle (visible en vue cabine) : à côté du chauffeur, ou à l'arrière pour un client pressé (vip) ; sans place (cockpit absent), il disparaît comme avant */
+  _sit() { const c = this.E.cab; this.seat = c && c.board(this.fig, this.E.vip ? ['rear', 'front'] : ['front', 'rear']); if (!this.seat) this.fig.root.visible = false; }
+
   // ---------- déplacement du client ----------
   _walk(dt, tx, tz, speed = WALK) {
     const f = this.fig, pos = f.root.position, dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
@@ -47,7 +50,7 @@ export class TaxiRide {
       case 'opening':
         this.fig.animate(dt, false, false); if (door.open) { this.wp = [this._at(DOOR_X, 0.9), this._seatXZ()]; this.phase = 'stepIn'; } break;
       case 'stepIn': {
-        const last = this.wp.length === 1; if (this._followPath(dt)) { this.fig.root.visible = false; door.target = 0; this.phase = 'closingIn'; }
+        const last = this.wp.length === 1; if (this._followPath(dt)) { this._sit(); door.target = 0; this.phase = 'closingIn'; }
         else if (last) this.fig.root.position.y += (p.y + 0.35 - this.fig.root.position.y)*Math.min(1, dt*6); break; }
       case 'closingIn': if (door.closed) this._offer(); break;
       case 'offer': case 'counter': break;
@@ -55,7 +58,7 @@ export class TaxiRide {
       case 'drive': lock = this._drive(dt, ex); break;
       case 'angry': inp.brake = 1; inp.throttle = 0; inp.hand = Math.abs(p.speed) < 3; lock = false; if (Math.abs(p.speed) < 0.8) this._after('leave'); break;
       case 'exitOpen':
-        door.target = 1; if (door.open) { const s = this._seatXZ(); this.fig.place(s[0], p.y + 0.35, s[1]); this.fig.root.visible = true; this.wp = [this._at(DOOR_X, 0.9), this._at(DOOR_X, 2.7)]; this.phase = 'exitWalk'; } break;
+        door.target = 1; if (door.open) { const s = this._seatXZ(); if (this.seat) { E.cab.remove(this.seat); this.seat = null; E.scene.add(this.fig.root); } this.fig.place(s[0], p.y + 0.35, s[1]); this.fig.root.visible = true; this.wp = [this._at(DOOR_X, 0.9), this._at(DOOR_X, 2.7)]; this.phase = 'exitWalk'; } break;
       case 'exitWalk':
         if (this._followPath(dt)) { this._pay(); this.wp = [this._at(-9, 4.4)]; this.phase = 'exitAway'; this.t = 0; }
         else if (this._side() > 2.0) door.target = 0; break;

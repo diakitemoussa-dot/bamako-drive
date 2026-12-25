@@ -123,7 +123,7 @@ function updateNightLights(dt) {
 }
 // ---------------- camera ----------------
 let cockpit = null, curInp = null;   // cockpit : intérieur de la voiture du joueur (js/cockpit.js) ; curInp : dernières entrées lues
-const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camYaw = 0, shake = 0, fovCur = 64, lookYaw = 0, lookPitch = 0, lookIdle = 0;
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), _eyeW = new THREE.Vector3(), _qB = new THREE.Quaternion(), _qY = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _AY = new THREE.Vector3(0, 1, 0); let camYaw = 0, shake = 0, fovCur = 64, lookYaw = 0, lookPitch = 0, lookIdle = 0;
 function updateCamera(dt) {
   if (foot && foot.on) { foot.camera(dt, camera); camPos.copy(camera.position); player.car.parts.visible = true; if (cockpit) cockpit.update(dt, { on: false }); if (camera.near !== 0.4) { camera.near = 0.4; camera.updateProjectionMatrix(); } return; }
   const p = player, speed = p.speed, back = [Math.cos(p.yaw), Math.sin(p.yaw)];
@@ -132,7 +132,9 @@ function updateCamera(dt) {
   const fx = Math.cos(cy), fz = Math.sin(cy), tall = p.kind === 'truck' ? 1.5 : p.kind === 'sotrama' ? 0.8 : 0;
   if (mode === 0) { const d = 7.2 + speed*0.035 + p.len*0.25, h = 2.7 + tall + speed*0.006; tx = p.x - fx*d; tz = p.z - fz*d; ty = p.y + h; lx = p.x + fx*6; lz = p.z + fz*6; ly = p.y + 1.1; }
   else if (mode === 1) { const E = cockpit && cockpit.ok ? cockpit.eye : null, hx = E ? E[0] : p.K.cam ? p.K.cam[0] : p.kind === 'moto' ? -0.2 : 0.35, hy = E ? E[1] : p.K.cam ? p.K.cam[1] : p.kind === 'truck' ? 2.55 : p.kind === 'sotrama' ? 1.9 : p.kind === 'moto' ? 1.5 : p.kind === 'suv' || p.kind === 'pickup' ? 1.55 : 1.22, hz = E ? E[2] : 0;   // yeux du conducteur (cockpit) : à sa place dans l'habitacle, pas au centre
-    tx = p.x + fx*hx - fz*hz; tz = p.z + fz*hx + fx*hz; ty = p.y + hy; lx = tx + fx*30; lz = tz + fz*30; ly = ty - 30*Math.tan(E ? cockpit.pitch : 0.0033); }
+    tx = p.x + fx*hx - fz*hz; tz = p.z + fz*hx + fx*hz; ty = p.y + hy;
+    if (E && p.car.parts) { p.car.root.updateMatrixWorld(true); _eyeW.set(hx, hy, hz).applyMatrix4(p.car.parts.matrixWorld); tx = _eyeW.x; ty = _eyeW.y; tz = _eyeW.z; }   // la tête suit la caisse (plongée au freinage, roulis en virage) : capot, tableau de bord et rétros bougent d'un seul bloc
+    lx = tx + fx*30; lz = tz + fz*30; ly = ty - 30*Math.tan(E ? cockpit.pitch : 0.0033); }
   else { const d = 14 + speed*0.08; tx = p.x - fx*d; tz = p.z - fz*d; ty = p.y + 8 + speed*0.03; lx = p.x + fx*4; lz = p.z + fz*4; ly = p.y + 0.5; }
   { const L = input.look; if (L.on) { lookYaw += L.x*dt*2.4; lookPitch = Math.max(-0.12, Math.min(1.05, lookPitch + L.y*dt*1.2)); lookIdle = 0; } else { lookIdle += dt; if (lookIdle > 1.4) { const r = 1 - Math.exp(-dt*3); lookYaw -= Math.atan2(Math.sin(lookYaw), Math.cos(lookYaw))*r; lookPitch -= lookPitch*r; if (Math.abs(lookYaw) < 0.004 && Math.abs(lookPitch) < 0.004) lookYaw = lookPitch = 0; } }
     if (lookYaw || lookPitch) { const c = Math.cos(lookYaw), sn = Math.sin(lookYaw);
@@ -143,8 +145,9 @@ function updateCamera(dt) {
   if (shake > 0) { shake -= dt; camera.position.set(camPos.x + (Math.random() - 0.5)*shake*0.6, camPos.y + (Math.random() - 0.5)*shake*0.4, camPos.z + (Math.random() - 0.5)*shake*0.6); } else camera.position.copy(camPos);
   camera.lookAt(camLook); const cp = mode === 1 && !!cockpit && cockpit.ok; if (cp && p.kind === 'moto') camera.rotateZ(-p.lean*0.6);   // moto : la caméra penche un peu avec la moto
   const fov = cp ? cockpit.fov + Math.min(speed, 55)*0.12 : 62 + Math.min(speed, 55)*0.38 + (mode === 1 ? 6 : 0), nr = cp ? 0.15 : 0.4; fovCur += (fov - fovCur)*Math.min(1, dt*3); if (Math.abs(camera.fov - fovCur) > 0.05 || camera.near !== nr) { camera.fov = fovCur; camera.near = nr; camera.updateProjectionMatrix(); }   // cabine : champ stable, plan proche rapproché (volant et mains à ~50 cm)
-  if (cockpit) cockpit.update(dt, { on: cp, camera, night: lightK(), inp: curInp, signal, lights: state.lights === null ? lightK() > 0.35 : state.lights });
+  if (cockpit) cockpit.update(dt, { on: cp, camera, rain: meteo && meteo.cur ? meteo.cur.rain : 0, night: lightK(), inp: curInp, signal, lights: state.lights === null ? lightK() > 0.35 : state.lights });
   player.car.parts.visible = !(mode === 1 && p.kind !== 'moto' && false);
+  if (cp && p.kind !== 'moto' && p.car.parts) { p.car.parts.getWorldQuaternion(_qB); _qY.setFromAxisAngle(_AY, -p.yaw); _qD.copy(_qY).invert().multiply(_qB); _qI.identity().slerp(_qD, 0.45); camera.quaternion.premultiply(_qB.copy(_qY).multiply(_qI).multiply(_qD.copy(_qY).invert())); }   // la caméra suit à moitié l'inclinaison de la caisse (le reste se voit comme un balancement de l'habitacle)
 }
 
 // ---------------- HUD ----------------

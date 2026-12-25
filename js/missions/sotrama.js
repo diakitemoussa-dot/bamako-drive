@@ -29,7 +29,7 @@ export class SotramaLine {
     const E = this.E, k = this.idx, last = k === this.stops.length - 1; this.phase = 'service'; this.t = 0;
     const out = this.pax.filter(d => d === k || last || this.angry).length; this.pax = this.pax.filter(d => !(d === k || last || this.angry));
     let board = 0; if (!last && !this.angry) { board = first ? this.pk.items.filter(f => f instanceof Figure).length : 2 + ((Math.random()*4) | 0); board = Math.min(board, CAP - this.pax.length); }
-    this.sIn = board; this.sOut = out; this.spawnT = 0; this.outLeft = out; this.boarders = [];
+    this.sIn = board; this.sOut = out; this.spawnT = 0; this.outLeft = out; this.boarders = []; this.leaving = E.cab ? E.cab.list.filter(e => e.d === k || last || this.angry) : [];   // passagers assis qui descendent à cet arrêt (ils sortent un par un)
     if (first) { this.boarders = this.pk.items.filter(f => f instanceof Figure).slice(0, board); for (const f of this.pk.items) if (!this.boarders.includes(f)) f.dispose(); this.pk.items = []; }
     else for (let i = 0; i < board; i++) { const f = new Figure(Math.random() < 0.5); const s = this.stops[k], h = E.graph.heading(s.e, s.i), r = [-Math.sin(h), Math.cos(h)]; f.place(s.x + r[0]*2.2 + Math.cos(h)*(i - board/2)*1.1, this.p.y, s.z + r[1]*2.2 + Math.sin(h)*(i - board/2)*1.1); E.scene.add(f.root); this.boarders.push(f); }
     this.boarders.forEach(f => { f.root.position.y = this.p.y; });
@@ -40,11 +40,11 @@ export class SotramaLine {
     const door = this.door;
     if (this.waitOpen) { if (!door.open) return; this.waitOpen = false; this.boarders.forEach(f => this.walkers.push({ f, wp: [this._doorXZ(1.0)], kind: 'in' })); }
     this.spawnT -= dt;
-    if (this.outLeft > 0 && this.spawnT <= 0) { this.spawnT = 0.45; this.outLeft--; const f = new Figure(Math.random() < 0.5), d = this._doorXZ(0.9); f.place(d[0], this.p.y, d[1]); this.E.scene.add(f.root); const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = (Math.random() - 0.5)*5;
+    if (this.outLeft > 0 && this.spawnT <= 0) { this.spawnT = 0.45; this.outLeft--; const e = this.leaving && this.leaving.pop(); if (e) this.E.cab.remove(e); const f = e ? e.fig : new Figure(Math.random() < 0.5), d = this._doorXZ(0.9); f.place(d[0], this.p.y, d[1]); this.E.scene.add(f.root); const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = (Math.random() - 0.5)*5;
       this.walkers.push({ f, wp: [this._doorXZ(2.8), [p.x + c*(-2 + a) - s*5.5, p.z + s*(-2 + a) + c*5.5]], kind: 'out' }); }
     for (let k = this.walkers.length - 1; k >= 0; k--) {
       const w = this.walkers[k], pos = w.f.root.position, [tx, tz] = w.wp[0], dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
-      if (d < 0.15) { w.wp.shift(); if (!w.wp.length) { if (w.kind === 'in') { this.pax.push(this.idx + 1 + ((Math.random()*(this.stops.length - 1 - this.idx)) | 0)); this.earned += FARE; this.E.ui.setCash(this.E.ui.cash + FARE); } w.f.dispose(); this.walkers.splice(k, 1); } continue; }
+      if (d < 0.15) { w.wp.shift(); if (!w.wp.length) { if (w.kind === 'in') { this.pax.push(this.idx + 1 + ((Math.random()*(this.stops.length - 1 - this.idx)) | 0)); this.earned += FARE; this.E.ui.setCash(this.E.ui.cash + FARE); if (this.E.cab && this.E.cab.board(w.f, Math.random() < 0.2 ? ['front', 'bench'] : ['bench', 'front'], this.pax.at(-1))) { this.walkers.splice(k, 1); continue; } } w.f.dispose(); this.walkers.splice(k, 1); } continue; }
       const st = Math.min(d, WALK*dt); pos.x += dx/d*st; pos.z += dz/d*st; w.f.face(Math.atan2(dz, dx)); w.f.animate(dt, true, false); this._ground(w.f);
     }
     if (!this.walkers.length && this.outLeft <= 0 && door.open) door.target = 0;

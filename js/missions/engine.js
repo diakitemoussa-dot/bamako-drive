@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { MissionUI } from './ui.js';
 import { reaction } from './voice.js';
-import { Door, Figure, Crate } from './passenger.js';
+import { Door, Figure, Crate, Cabin } from './passenger.js';
 import { TaxiRide, RING_R, STOP_V } from './taxi.js';
 import { SotramaLine, DOOR_CFG } from './sotrama.js';
 import { Delivery } from './delivery.js';
@@ -54,12 +54,14 @@ export class Missions {
     this.ui.setCash(this.ui.cash); this.spawnT = 2.5; this.firstHint = true;
     if (K.door) this.door = new Door(player.car, K.door);
     const cr = DELIVERY[kind] && DELIVERY[kind].crate; if (cr) { this.cargo = new Crate(cr.size); this.cargo.root.position.set(cr.pos[0], cr.pos[1] - cr.size[1]/2, cr.pos[2]); this.cargo.root.visible = false; player.car.parts.add(this.cargo.root); }
+    if (K.mode === 'taxi' || K.mode === 'sotrama') this.cab = new Cabin(player.car, this.scene);   // passagers assis, visibles en vue cabine
   }
   setCargo(on) { if (this.cargo) this.cargo.root.visible = on; }
   clear() {
     for (const p of this.pickups) this._dropPickup(p); this.pickups.length = 0;
     if (this.ride) { this.ride.dispose(); this.ride = null; } if (this.door) { this.door.remove(); this.door = null; }
     if (this.cargo) { this.cargo.dispose(); this.cargo = null; } this._removeDest(); this.locked = false; this.ui.hideAll();
+    if (this.cab) { this.cab.dispose(); this.cab = null; }
   }
 
   // ---------- cercles jaunes ----------
