@@ -69,7 +69,9 @@ function toast(msg, kind = '', t = 2.2) { const el = $('toast'); el.textContent 
 function penalty(n, why) { state.score = Math.max(0, state.score - n); $('scoreVal').textContent = Math.round(state.score); toast('⚠ ' + why + '  -' + n, 'bad'); }
 
 // ---------------- night lights: street lamps (pools + glow), player headlights ----------------
-let lampPool = null, lampGlow = null, headSpots = [], cones = null, lampSpots = [], lampSrc = new Float32Array(0), lampSelT = 0;
+/** puissance des phares du joueur, en part de l'ancienne (1 = avant) : vue extérieure / vue cabine. Baisser pour des phares plus doux. */
+const HL_EXT = 0.62, HL_CABINE = 0.4;
+let hlDose = HL_EXT, lampPool = null, lampGlow = null, headSpots = [], cones = null, lampSpots = [], lampSrc = new Float32Array(0), lampSelT = 0;
 function glowTexture() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 2, 64, 64, 62); r.addColorStop(0, 'rgba(255,252,240,1)'); r.addColorStop(0.25, 'rgba(255,246,228,.6)'); r.addColorStop(1, 'rgba(255,240,220,0)'); /* lampadaires blancs (LED) */ g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
 function setupLights() {
   const tex = glowTexture(); const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI/2);
@@ -114,7 +116,8 @@ function updateNightLights(dt) {
   for (const s of lampSpots) s.intensity = s.userData.on ? 240*k : 0; lampGlow.material.opacity = 0.55*k; lampPool.visible = lampGlow.visible = k > 0.02;
   const on = state.lights === null ? k > 0.35 : state.lights; player.car.front.material.color.setScalar(on ? 1.6 : 0.85);
   const f = [Math.cos(player.yaw), Math.sin(player.yaw)], r = [-f[1], f[0]];
-  headSpots.forEach((s, i) => { const side = i ? 0.55 : -0.55; s.intensity = on ? 620*Math.max(k, 0.25)*(prof.shadows ? 1.2 : 1) : 0; s.position.set(player.x + f[0]*player.len*0.45 + r[0]*side, player.y + 0.75, player.z + f[1]*player.len*0.45 + r[1]*side); s.target.position.set(player.x + f[0]*28 + r[0]*side*1.5, player.y - 0.2, player.z + f[1]*28 + r[1]*side*1.5); });
+  hlDose += ((state.cam === 1 ? HL_CABINE : HL_EXT) - hlDose)*Math.min(1, dt*4);   // dosage des phares du joueur : plus doux en vue cabine (le sol devant le capot était blanc), transition progressive
+  headSpots.forEach((s, i) => { const side = i ? 0.55 : -0.55; s.intensity = on ? 620*hlDose*Math.max(k, 0.25)*(prof.shadows ? 1.2 : 1) : 0; s.position.set(player.x + f[0]*player.len*0.45 + r[0]*side, player.y + 0.75, player.z + f[1]*player.len*0.45 + r[1]*side); s.target.position.set(player.x + f[0]*28 + r[0]*side*1.5, player.y - 0.2, player.z + f[1]*28 + r[1]*side*1.5); });
   if (!plRear || plRear.parent !== scene) { if (plRear && plRear.parent) plRear.parent.remove(plRear); plRear = null; setupPlayerRear(); }
   { const hw = player.car.kind === 'moto' ? 0 : 0.6, fx = f[0]*(player.len*0.5 + 0.1), fz = f[1]*(player.len*0.5 + 0.1), p = plRear.geometry.attributes.position.array, y = player.y + (player.car.kind === 'truck' || player.car.kind === 'sotrama' ? 0.95 : 0.75);
     p[0] = player.x - fx - r[0]*hw; p[1] = y; p[2] = player.z - fz - r[1]*hw; p[3] = player.x - fx + r[0]*hw; p[4] = y; p[5] = player.z - fz + r[1]*hw; plRear.geometry.setDrawRange(0, hw ? 2 : 1); plRear.geometry.attributes.position.needsUpdate = true;
