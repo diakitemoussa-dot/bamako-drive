@@ -30,6 +30,7 @@ import { loadVoices, getVolume, setVolume } from './voixbm.js';
 import { sweepDepth, trimUploads } from './shadow_perf.js';   // matériaux de profondeur par famille d'objets (moins de CPU dans la passe d'ombres)
 import { WrongWay } from './wrongway.js';   // avertissement « Sens interdit » (contresens d'une rue à sens unique / d'un rond-point)
 import { FLAT, flatRenderer, flatFrame } from './style_flat.js';   // style flat (js/style_flat.js) : ?style=flat pour l'activer ; par défaut le rendu reste le cartoon (= ?style=classic)
+import { Meteo } from './meteo.js';   // météo : nuages, pluie, vent, poussière, brouillard, orage (js/meteo.js) ; « dégagé » par défaut = rendu inchangé
 
 const $ = id => document.getElementById(id);
 const wrongWay = new WrongWay();
@@ -46,7 +47,7 @@ const state = { running: false, paused: false, cam: 0, lights: null, hornT: 0, s
 
 // ---------------- renderer / scene ----------------
 let prof = PROFILES[detect()]; const urlQ = new URLSearchParams(location.search).get('q'); if (urlQ && PROFILES[urlQ]) prof = PROFILES[urlQ];
-let foot = null, roadGen = null, toon = null, renderer, scene, camera, world, atmo, models, graph, player, input, sound, dyn, traffic = null, reflections = null, facades = null, streetProps = null, solarLamps = null, parking = null, hawkers = null, bats = null, missions = null, signal = null, police = null, ambience = null, roadField = null;
+let meteo = null, foot = null, roadGen = null, toon = null, renderer, scene, camera, world, atmo, models, graph, player, input, sound, dyn, traffic = null, reflections = null, facades = null, streetProps = null, solarLamps = null, parking = null, hawkers = null, bats = null, missions = null, signal = null, police = null, ambience = null, roadField = null;
 function createRenderer() {
   if (renderer) renderer.dispose();
   renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: prof.antialias, powerPreference: 'high-performance', alpha: false });
@@ -58,6 +59,7 @@ function setupScene() {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(64, innerWidth/innerHeight, 0.4, 6000); scene.add(camera);
   if (!reflections) reflections = new CarReflections(renderer, scene, prof); else reflections.rebind(scene);   // reflets des voitures (js/reflections.js)
   world = new World(scene, prof); addLandmarks(scene, prof); atmo = new Atmosphere(scene, renderer, prof); dyn = new DynRes(renderer, prof.pixelRatio);
+  if (meteo) meteo.dispose(); meteo = new Meteo({ scene, camera, renderer, atmo, prof, getWorld: () => world, getSound: () => sound, getPlayer: () => (state.running ? player : null), getTraffic: () => traffic, getHawkers: () => hawkers, live: () => state.running && !state.paused && !EX.on }); atmo.meteo = meteo;
 }
 addEventListener('resize', () => { if (!renderer) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); checkOrientation(); });
 function checkOrientation() { const portrait = innerHeight > innerWidth*1.05 && input && input.isTouch; $('rotate').classList.toggle('hidden', !portrait); }
@@ -326,6 +328,7 @@ const SKY = {
 function momentFill() {
   const box = $('mOpts'); box.innerHTML = '';
   MOMENTS.forEach(m => { const b = document.createElement('button'); b.className = 'opt' + (sel.time === m.t ? ' on' : ''); b.innerHTML = '<b>' + m.name + (m.tag ? '<em>Conseillé</em>' : '') + '</b><span>' + m.sub() + '</span>'; b.onclick = () => { sel.time = m.t; momentFill(); }; box.appendChild(b); });
+  if (meteo) meteo.buildMenu(box);   // pastilles « Météo » (js/meteo.js)
   const mode = sel.time === 'reel' ? modeOfHours(bamakoHours()) : sel.time === 'auto' ? 'soir' : sel.time, P = SKY[mode];
   const clock = sel.time === 'reel' ? hhmm(bamakoHours()) : sel.time === 'auto' ? '17:10' : { jour: '12:00', soir: '18:30', nuit: '22:00' }[mode];
   const c = models.kinds[sel.car].colors[sel.ci % models.kinds[sel.car].colors.length], rgb = 'rgb(' + c.map(x => Math.round(Math.pow(x, 1/2.2)*255)).join(',') + ')';

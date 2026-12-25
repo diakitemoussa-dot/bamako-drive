@@ -875,13 +875,15 @@ function buildTreeGeometries(speciesIndex, variant, tileMeters) {
 const NEAR = 70, MID = 240, NEAR_MAX = 160;
 // teintes sahéliennes : manguier (vert sombre), neem (vert vif), caïlcédrat (vert olive), un peu poussiéreuses
 const BKO_TINTS = SPECIES.map((sp, i) => i === 0 ? [0x3c5521, 0x465f25, 0x34491d] : i === 1 ? [0x667f2a, 0x738a30, 0x5a7226] : i === 2 ? [0x4f6328, 0x5b6e2d, 0x46592a] : sp.tints);   // les 3 d'origine gardent leurs teintes sahéliennes
-let SHARED = null;
+let SHARED = null, WX = 0.8, WZ = 0.6, WK = 1;
+/** direction (x = est, z = sud) vers laquelle le vent pousse et force (1 = vent d'origine) ; appelé par js/meteo.js. Le sens est toujours le même : les arbres ne font plus d'aller-retour */
+export function setTreeWind(x, z, k) { WX = x; WZ = z; WK = k; if (SHARED) { SHARED.uWd.value.set(x, z); SHARED.uWk.value = k; } }
 function shared() {
   if (SHARED) return SHARED;
   const { texture, tileMeters } = createLeafAtlas();
   const geos = SPECIES.map((_, s) => buildTreeGeometries(s, 0, tileMeters).map((g) => { g.setAttribute('tuv', g.attributes.uv); g.deleteAttribute('uv'); return g; }));
   const dims = geos.map((l) => { const b = l[0].boundingBox; return { h: b.max.y, w: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) }; });
-  return (SHARED = { texture, geos, dims, uTime: { value: 0 } });
+  return (SHARED = { texture, geos, dims, uTime: { value: 0 }, uWd: { value: new THREE.Vector2(WX, WZ) }, uWk: { value: WK } });
 }
 // vent (repris de New York) : l'arbre plie avec la hauteur, les branches montent et descendent, les feuilles frémissent
 const WIND_VS = `
@@ -892,21 +894,21 @@ const WIND_VS = `
   #else
     vec3 wo = vec3(0.0); mat3 im = mat3(1.0);
   #endif
-    vec2 W = vec2(0.8, 0.6); float gust = sin(uTime*0.5 - dot(wo.xz, W)*0.045)*0.5 + 0.5, str = gust*gust*0.7 + 0.3;
+    vec2 W = uWd; float gust = sin(uTime*0.5 - dot(wo.xz, W)*0.045)*0.5 + 0.5, str = gust*gust*0.5 + 0.5;   // le vent souffle toujours dans le sens W (uWd) ; la rafale qui passe fait varier la FORCE seulement
     float hh = position.y/11.0, bend = hh*hh;
-    float lean = (sin(uTime*0.85 + ph)*0.45 + 0.55)*str*0.2, rock = sin(uTime*0.67 + ph*1.7)*0.06*str;
+    float lean = (0.82 + 0.18*sin(uTime*0.85 + ph))*str*0.2*uWk, rock = sin(uTime*0.67 + ph*1.7)*0.012*str;   // penchée dans le sens du vent (ne repart plus en arrière) ; seul un léger frémissement oscille
     vec3 sw = transpose(im)*(vec3(W.x*lean - W.y*rock, 0.0, W.y*lean + W.x*rock)*bend)/max(dot(im[0], im[0]), 1e-4);
     float bob = sin(uTime*2.1 + position.x*0.9 + position.z*0.7 + ph)*0.05*aTree.z*str;
     float fl = sin(uTime*8.0 + aTree.w*37.0 + position.y*2.0)*0.03*aTree.x*aTree.z*(str + 0.25);
     transformed += sw + vec3(0.0, bob, 0.0) + normal*fl; }`;
-const HEAD_VS = 'attribute vec4 aTree; attribute vec2 tuv; attribute vec4 aTreeData; uniform float uTime; varying vec2 vTU; varying vec4 vTree; varying vec4 vTD;';
+const HEAD_VS = 'attribute vec4 aTree; attribute vec2 tuv; attribute vec4 aTreeData; uniform float uTime; uniform vec2 uWd; uniform float uWk; varying vec2 vTU; varying vec4 vTree; varying vec4 vTD;';
 const HEAD_FS = 'uniform sampler2D uAtlas; varying vec2 vTU; varying vec4 vTree; varying vec4 vTD;';
 const CLIP_FS = `
   vec4 leaf = texture2D(uAtlas, vTU); float isLeaf = step(0.5, vTree.x);
   if (isLeaf > 0.5) { if (leaf.a < 0.5) discard; } else if (!gl_FrontFacing) discard;`;
 function treeMaterial() {
   const S = shared(), m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  m.onBeforeCompile = (sh) => { sh.uniforms.uTime = S.uTime; sh.uniforms.uAtlas = { value: S.texture };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uTime = S.uTime; sh.uniforms.uWd = S.uWd; sh.uniforms.uWk = S.uWk; sh.uniforms.uAtlas = { value: S.texture };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_VS).replace('#include <begin_vertex>', '#include <begin_vertex>' + WIND_VS);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 ${HEAD_FS}
@@ -927,7 +929,7 @@ vec3 sRGB(vec3 c) { return pow(c, vec3(2.2)); }`)
 }
 function treeDepthMaterial() {
   const S = shared(), m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-  m.onBeforeCompile = (sh) => { sh.uniforms.uTime = S.uTime; sh.uniforms.uAtlas = { value: S.texture };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uTime = S.uTime; sh.uniforms.uWd = S.uWd; sh.uniforms.uWk = S.uWk; sh.uniforms.uAtlas = { value: S.texture };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD_VS).replace('#include <begin_vertex>', '#include <begin_vertex>' + WIND_VS);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD_FS)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  { vec4 leaf = texture2D(uAtlas, vTU); if (vTree.x > 0.5 && leaf.a < 0.5) discard; }'); };

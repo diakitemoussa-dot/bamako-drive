@@ -640,20 +640,20 @@ export function installPeds(T) {
       if (this._pedFps < 28 && this._pedFpsCap > lo) this._pedFpsCap = Math.max(lo, this._pedFpsCap - Math.ceil(n*0.06));
       else if (this._pedFps > 40 && this._pedFpsCap < n) this._pedFpsCap = Math.min(n, this._pedFpsCap + Math.ceil(n*0.04));
       // monde voulu selon le quartier (marché = jusqu'à 1,8 fois plus), plafonné par ce que l'appareil supporte
-      this.pedLimit = Math.min(this._pedFpsCap, Math.round((this.pedBase || n)*this._busyMul(pl.x, pl.z, pl.speed > 3 ? pl.yaw : undefined))); }
+      this.pedLimit = Math.min(this._pedFpsCap, Math.round((this.pedBase || n)*this._busyMul(pl.x, pl.z, pl.speed > 3 ? pl.yaw : undefined)*(this.crowdK === undefined ? 1 : this.crowdK))); }
     // marchandes du marché : plus on est au cœur d'un marché, plus il y en a ; endormies hors de vue quand on s'en va
-    { const h = Math.max(this._hot(pl.x, pl.z), this._hot(pl.x + Math.cos(pl.yaw)*70, pl.z + Math.sin(pl.yaw)*70)), want = Math.round((this.mvN || 0)*Math.min(1, Math.max(0, (h - 1.4)/1.4))*Math.min(1, this._pedFpsCap/n*1.4));
+    { const h = Math.max(this._hot(pl.x, pl.z), this._hot(pl.x + Math.cos(pl.yaw)*70, pl.z + Math.sin(pl.yaw)*70)), want = Math.round((this.mvN || 0)*Math.min(1, Math.max(0, (h - 1.4)/1.4))*Math.min(1, this._pedFpsCap/n*1.4)*(this.crowdK === undefined ? 1 : this.crowdK));
       let on = 0; for (const pd of this.peds) if (pd.role === 'mvend' && pd.mode !== 'off') on++;
       if (on < want) { let k = 2; for (const pd of this.peds) { if (k <= 0) break; if (pd.role === 'mvend' && pd.mode === 'off') { this._pedRespawn(pd); k--; } } }
       else if (on > want) { for (const pd of this.peds) if (pd.role === 'mvend' && pd.mode === 'vend' && ((pd.x - pl.x)**2 + (pd.z - pl.z)**2 > (this.pedR*0.7)**2 || !this._inView(pd.x, pd.z))) { pd.mode = 'off'; pd.stall = null; break; } } }
     // lieux calmes (Monument de la Paix, Tour BCEAO…) : pas vides pour autant, une poignée de promeneurs (QUIET_N) quand on est à côté
     if (!((this._quietT -= dt) > 0)) { this._quietT = 0.5; const L = this._nearQuietPlace(pl.x, pl.z, 260);
       if (L) { let inZ = 0; for (const pd of this.peds) if (pd.mode === 'walk' && (pd.x - L.x)**2 + (pd.z - L.z)**2 < QUIET*QUIET) inZ++;
-        if (inZ < QUIET_N) { const pd = this.peds.find(p => p.role === 'walk' && (p.mode === 'off' || (p.mode === 'walk' && (p.x - pl.x)**2 + (p.z - pl.z)**2 > (this.pedR*0.8)**2)));
+        if (inZ < Math.round(QUIET_N*(this.crowdK === undefined ? 1 : this.crowdK))) { const pd = this.peds.find(p => p.role === 'walk' && (p.mode === 'off' || (p.mode === 'walk' && (p.x - pl.x)**2 + (p.z - pl.z)**2 > (this.pedR*0.8)**2)));
           if (pd) { const was = pd.mode; this._quietOk = true; this._spawnMin = 9999; this._spawnMax = 1e9; this._pedWalk(pd, L.x, L.z, 0, QUIET); this._quietOk = false; this._spawnMin = this._spawnMax = 0; if (pd.mode === 'off' && was === 'walk') this._pedRespawn(pd); } } } }
     let act = 0; for (const pd of this.peds) if (pd.mode !== 'off') act++;
     let k = 3;   // quelques changements par image seulement
-    if (act > this.pedLimit) { for (const pd of this.peds) { if (k <= 0 || act <= this.pedLimit) break; if (pd.role === 'walk' && pd.mode === 'walk' && (pd.x - pl.x)**2 + (pd.z - pl.z)**2 > (this.pedR*0.6)**2) { pd.mode = 'off'; act--; k--; } } }
+    if (act > this.pedLimit) { for (const pd of this.peds) { if (k <= 0 || act <= this.pedLimit) break; if (pd.role === 'walk' && pd.mode === 'walk' && ((pd.x - pl.x)**2 + (pd.z - pl.z)**2 > (this.pedR*0.6)**2 || (this.crowdK < 1 && (pd.x - pl.x)**2 + (pd.z - pl.z)**2 > 900 && !this._inView(pd.x, pd.z)))) { pd.mode = 'off'; act--; k--; } } }
     else if (act < this.pedLimit && !((this._wakeCool -= dt) > 0)) { for (const pd of this.peds) { if (k <= 0 || act >= this.pedLimit) break; if (pd.role === 'walk' && pd.mode === 'off') { this._pedRespawn(pd); if (pd.mode !== 'off') act++; else { this._wakeCool = 0.25; break; } k--; } } }   // quartier plein : on attend un peu
   };
   /** coup de poing du joueur à pied : le piéton est projeté (pantin), se relève et fusille du regard ; ses voisins s'écartent en courant */

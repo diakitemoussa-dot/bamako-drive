@@ -30,7 +30,7 @@ export class Player {
       S.hv += ((-Math.abs(tp)*0.6 - S.h)*85 - S.hv*12)*h; S.h = cl(S.h + S.hv*h, 0.08); }
     this.car.parts.rotation.set(S.r, 0, S.p); this.car.parts.position.y = S.h;
   }
-  _surfaceMu() { return this.onRoad ? 1.0 : 0.72; }
+  _surfaceMu() { return (this.onRoad ? 1.0 : 0.72)*(this.world.gripK || 1); }   // gripK : adhérence selon la météo (js/meteo.js, GRIP_PLUIE / GRIP_ORAGE) ; 1 = sec
   _step(dt, inp, traffic) {
     const P = this.P, fx = Math.cos(this.yaw), fz = Math.sin(this.yaw), rx = -Math.sin(this.yaw), rz = Math.cos(this.yaw);
     let vf = this.vx*fx + this.vz*fz, vr = this.vx*rx + this.vz*rz; const mu = this._surfaceMu()*P.grip;

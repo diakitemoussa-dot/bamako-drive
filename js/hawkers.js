@@ -66,7 +66,7 @@ export class Hawkers {
     if (sot && v < 2.2) { this.slowT += dt; this.fastT = 0; } else if (v > 4 || !sot) { this.fastT += dt; this.slowT = 0; }
     const F = [Math.cos(pl.yaw), Math.sin(pl.yaw)], R = [-Math.sin(pl.yaw), Math.cos(pl.yaw)];
     if (!this.active && sot && this.slowT > 0.6 && this.cool <= 0) {
-      this.active = true; const n = 4 + ((Math.random()*2) | 0); for (let i = 0; i < n; i++) { const h = this._spawn(i, pl, F, R); if (h) this.list.push(h); }
+      this.active = true; const n = Math.round((4 + ((Math.random()*2) | 0))*(this.crowdK === undefined ? 1 : this.crowdK)); for (let i = 0; i < n; i++) { const h = this._spawn(i, pl, F, R); if (h) this.list.push(h); }
     } else if (this.active && this.fastT > 0.5) { this.active = false; this.cool = 6; for (const h of this.list) { h.state = 'out'; h.t = 0; h.spd = rnd(1.8, 2.4); } }
     for (let k = this.list.length - 1; k >= 0; k--) {
       const h = this.list[k]; h.t += dt; let tx, tz, fx, fz;
