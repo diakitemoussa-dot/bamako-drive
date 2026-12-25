@@ -34,7 +34,13 @@ export class Traffic {
   // ---------- pieces ----------
   edgePiece(id) {
     let p = this.pieces.get('e' + id); if (p) return p; const e = this.g.edges[id], xy = new Float32Array(e.n*2); for (let i = 0; i < e.n; i++) { xy[i*2] = this.g.px(e, i); xy[i*2 + 1] = this.g.pz(e, i); }
-    p = new Piece('e' + id, xy, id, null); p.limit = e.limit/3.6; p.rank = e.rank; p.node = e.to; p.nl = e.nl; p.lane = e.lane; p.par = e.par; this.pieces.set(p.key, p); return p;
+    p = new Piece('e' + id, xy, id, null); p.limit = e.limit/3.6; p.rank = e.rank; p.node = e.to; p.nl = e.nl; p.lane = e.lane; p.par = e.par; p.bridge = e.bridge === 1; this.pieces.set(p.key, p); return p;
+  }
+  /** distance (m) du centre de la voie jusqu'au bord droit du tablier (là où le sol tombe), sondée tous les 0,5 m ; 0 si le tablier n'est pas chargé */
+  _deckEdge(ag) {
+    const W = this.world, q = ag.piece.at(ag.s), dk = W.deckAt(q.x, q.z, 0, 1e9); if (dk === null) return 0; const sn = Math.sin(q.ang), cs = Math.cos(q.ang); let d = 1.5;
+    for (; d < 9; d += 0.5) { const y = W.ground(q.x - sn*d, q.z + cs*d, dk); if (y === null || y < dk - 0.6) break; }
+    return d - 0.5;
   }
   connPiece(A, B) {
     const key = 'c' + A.edge + '_' + B.edge; let p = this.pieces.get(key); if (p) return p; const a = A.at(A.b), b = B.at(B.a), d = Math.hypot(b.x - a.x, b.z - a.z), h = Math.max(1.5, 0.5*d + 0.5);
@@ -89,7 +95,7 @@ export class Traffic {
     for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const a = g.grid.get(i*100000 + j); if (a) for (const id of a) ids.add(id); }
     const c = []; let tot = 0; for (const id of ids) { const e = g.edges[id]; if (e.len < 25 || e.noCar) continue; const mx = g.px(e, e.n >> 1) - cx, mz = g.pz(e, e.n >> 1) - cz, d = Math.hypot(mx, mz); if (d < rmin || d > rmax) continue; const w = e.len*DENS[e.rank]*(e.nl === 2 ? 0.5 : 1); tot += w; c.push([id, w]); }
     for (let tr = 0; tr < 40 && tot > 0; tr++) { let q = Math.random()*tot, id = c[0][0]; for (const [i, w] of c) { q -= w; if (q <= 0) { id = i; break; } } const P = this.edgePiece(id); if (P.b - P.a < 10) continue; const s = rnd(P.a, P.b - 4);
-      if (P.agents.some(o => Math.abs(o.s - s) < 13)) continue; this.detach(ag); ag.piece = P; ag.s = s; ag.v = 0.7*Math.min(P.limit*ag.fv, 12); ag.next = []; ag.lat = 0; ag.latT = 0; ag.stuck = 0; ag.blocked = 0; ag.vlP = null; ag.y = null; P.agents.push(ag); return true; }
+      if (P.agents.some(o => Math.abs(o.s - s) < 13)) continue; this.detach(ag); ag.piece = P; ag.s = s; ag.v = 0.7*Math.min(P.limit*ag.fv, 12); ag.next = []; ag.lat = 0; ag.latT = 0; if (ag.kind === 'moto' && P.bridge) ag.latTimer = 0; ag.stuck = 0; ag.blocked = 0; ag.vlP = null; ag.y = null; P.agents.push(ag); return true; }
     return false;
   }
   // ---------- simulation ----------
@@ -133,12 +139,13 @@ export class Traffic {
       a = Math.max(-9, Math.min(ag.a, a)); if (gap !== null && gap < 0.3) a = Math.max(a, -9);
       const nv = Math.max(0, v + a*dt), ds = 0.5*(v + nv)*dt; ag.v = nv; ag.brake = a < -2.0;
       ag.blocked = (gap !== null && gap < 14 && vl < 0.7*vlim && nv < 0.8*vlim) ? ag.blocked + dt : Math.max(0, ag.blocked - dt); ag.stuck = nv < 0.15 ? ag.stuck + dt : 0;
-      if (ag.kind === 'moto') { ag.latTimer -= dt; if (ag.latTimer <= 0) { ag.latT = ag.blocked > 0.8 ? (Math.random() < 0.6 ? 1 : -1)*rnd(0.7, 1.15) : rnd(-0.5, 0.9); ag.latTimer = rnd(2.5, 7); } }
+      if (ag.kind === 'moto') { ag.latTimer -= dt; if (ag.latTimer <= 0) { ag.latT = ag.blocked > 0.8 ? (Math.random() < 0.6 ? 1 : -1)*rnd(0.7, 1.15) : rnd(-0.5, 0.9); ag.latTimer = rnd(2.5, 7);
+        if (ag.piece.bridge) { const eb = this._deckEdge(ag); if (eb > 1.5) ag.latT = -(eb - 1.0 - rnd(0, 0.6)); } } }   // sur un pont, la moto roule sur la bande du bord (à droite, près du garde-corps), pas sur la chaussée du milieu
       if (ag.lat !== ag.latT) { const r = (ag.kind === 'moto' ? 1.6 : 1.9)*dt; ag.lat += Math.max(-r, Math.min(r, ag.latT - ag.lat)); }
       ag.s += ds; ag.wang = (ag.wang + ds/ag.wheelR) % (2*Math.PI);
       while (ag.s >= ag.piece.b && ag.next.length) {
         const over = ag.s - ag.piece.b, old = ag.piece, nx = ag.next.shift(); if (old.edge !== null && nx.conn !== null && !ag.hold) this.acquire(ag, old, nx); if (old.conn !== null && ag.hold) this.release(ag);
-        const i = old.agents.indexOf(ag); if (i >= 0) old.agents.splice(i, 1); ag.piece = nx; nx.agents.push(ag); ag.s = nx.a + over; if (ag.kind !== 'moto') ag.latT = 0; if (ag.next.length < 2) this.plan(ag);
+        const i = old.agents.indexOf(ag); if (i >= 0) old.agents.splice(i, 1); ag.piece = nx; nx.agents.push(ag); ag.s = nx.a + over; if (ag.kind !== 'moto') ag.latT = 0; else if (nx.bridge || old.bridge) ag.latTimer = 0; if (ag.next.length < 2) this.plan(ag);
       }
       if (ag.s > ag.piece.b) { ag.s = ag.piece.b; ag.v = 0; }
       const R = ag.piece, q = R.at(ag.s); ag.ang = q.ang; ag.x = q.x + Math.sin(q.ang)*ag.lat; ag.z = q.z - Math.cos(q.ang)*ag.lat; { const kb = this.world.kerbs; if (ag.lat !== 0 && kb && kb.o && kb.big(ag.x, ag.z)) { ag.lat = 0; ag.latT = 0; ag.x = q.x; ag.z = q.z; } } /* un véhicule qui se décale ne rentre pas dans un mur / pilier */ ag.yy = ag.y ?? 0; ag.i = q.i;
