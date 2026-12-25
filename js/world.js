@@ -590,3 +590,4 @@ export class World {
   }
   allLamps(out) { out.length = 0; for (const t of this.tiles.values()) if (t.lamps) for (let k = 0; k < t.nl; k++) out.push(t.lamps[k*3] + t.ox, t.lamps[k*3 + 1], t.lamps[k*3 + 2] + t.oz); return out; }
 }
+    if (this.lampCols) this.lampCols(x, z, rad, fn);   // poteaux des lampadaires ajoutés (js/solar_lamps.js)

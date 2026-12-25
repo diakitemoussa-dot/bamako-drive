@@ -1,0 +1,387 @@
+{
+ "date": "2026-12-25T17:33:38.569Z",
+ "dalles": 469,
+ "points_osm": 149,
+ "ajoutes": 1537,
+ "details": {
+  "osm": 55,
+  "route": 1138,
+  "glisses": 0,
+  "refuses": 48,
+  "trop_pres": 46,
+  "sans_bord": 415,
+  "echecs": 386,
+  "deja_eclaire": 2380,
+  "carrefour": 344
+ },
+ "parametres": {
+  "S": 38,
+  "MINR": 2
+ },
+ "rues_ajoutes": [
+  [
+   "(zone sans nom OSM : près de Musée National)",
+   {
+    "ajoutes": 53,
+    "osm": 0
+   }
+  ],
+  [
+   "RN7",
+   {
+    "ajoutes": 42,
+    "osm": 9
+   }
+  ],
+  [
+   "(sans nom : primary)",
+   {
+    "ajoutes": 38,
+    "osm": 0
+   }
+  ],
+  [
+   "(sans nom : trunk_link)",
+   {
+    "ajoutes": 37,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : près de Palais de la Culture)",
+   {
+    "ajoutes": 34,
+    "osm": 6
+   }
+  ],
+  [
+   "Rue 266",
+   {
+    "ajoutes": 34,
+    "osm": 0
+   }
+  ],
+  [
+   "Avenue Mamadou Konaté",
+   {
+    "ajoutes": 30,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : près de Stade Modibo Keïta)",
+   {
+    "ajoutes": 30,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : près de CHU Gabriel Touré)",
+   {
+    "ajoutes": 29,
+    "osm": 0
+   }
+  ],
+  [
+   "(sans nom : tertiary)",
+   {
+    "ajoutes": 29,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-est de Assemblée Nationale, 0.5 km)",
+   {
+    "ajoutes": 26,
+    "osm": 3
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-ouest de Radisson Collection, 1.5 km)",
+   {
+    "ajoutes": 25,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-ouest de Radisson Collection, 1.75 km)",
+   {
+    "ajoutes": 25,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : près de Assemblée Nationale)",
+   {
+    "ajoutes": 23,
+    "osm": 9
+   }
+  ],
+  [
+   "Avenue Kasse Keita",
+   {
+    "ajoutes": 23,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-ouest de Monument de l'Indépendance, 1.5 km)",
+   {
+    "ajoutes": 21,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : près de Gare de Bamako)",
+   {
+    "ajoutes": 20,
+    "osm": 0
+   }
+  ],
+  [
+   "Rue 340 Baba Diarra",
+   {
+    "ajoutes": 18,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Stade Modibo Keïta, 1.25 km)",
+   {
+    "ajoutes": 18,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-ouest de Radisson Collection, 1.25 km)",
+   {
+    "ajoutes": 16,
+    "osm": 0
+   }
+  ],
+  [
+   "RN6",
+   {
+    "ajoutes": 15,
+    "osm": 0
+   }
+  ],
+  [
+   "(sans nom : primary_link)",
+   {
+    "ajoutes": 15,
+    "osm": 0
+   }
+  ],
+  [
+   "Rue Abdoul Dramani",
+   {
+    "ajoutes": 15,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : près de Grande Mosquée)",
+   {
+    "ajoutes": 14,
+    "osm": 4
+   }
+  ],
+  [
+   "(zone sans nom OSM : ouest de Musée National, 2.25 km)",
+   {
+    "ajoutes": 14,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Grande Mosquée, 0.5 km)",
+   {
+    "ajoutes": 14,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Stade Modibo Keïta, 1 km)",
+   {
+    "ajoutes": 14,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Grande Mosquée, 1.25 km)",
+   {
+    "ajoutes": 14,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Grande Mosquée, 1 km)",
+   {
+    "ajoutes": 13,
+    "osm": 1
+   }
+  ],
+  [
+   "Rue Ousmane Bagayoko",
+   {
+    "ajoutes": 13,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Stade Modibo Keïta, 0.75 km)",
+   {
+    "ajoutes": 13,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : est de Grande Mosquée, 1.5 km)",
+   {
+    "ajoutes": 13,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-est de Assemblée Nationale, 0.75 km)",
+   {
+    "ajoutes": 12,
+    "osm": 1
+   }
+  ],
+  [
+   "(zone sans nom OSM : sud-ouest de Musée National, 0.75 km)",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ],
+  [
+   "October 22 Boulevard",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-ouest de Monument de l'Indépendance, 1.75 km)",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : ouest de Musée National, 2 km)",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ],
+  [
+   "Rue Soundiata Keita",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ],
+  [
+   "Rue 46",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ],
+  [
+   "(zone sans nom OSM : nord-ouest de Gare de Bamako, 0.5 km)",
+   {
+    "ajoutes": 12,
+    "osm": 0
+   }
+  ]
+ ],
+ "grandes_routes_sans_lampadaire_avant": [
+  [
+   "RN6",
+   2591
+  ],
+  [
+   "(zone sans nom OSM : près de Musée National)",
+   1449
+  ],
+  [
+   "Boulevard Abdel Aziz Bouteflika",
+   774
+  ],
+  [
+   "(zone sans nom OSM : sud-ouest de Musée National, 0.75 km)",
+   734
+  ],
+  [
+   "(sans nom : trunk_link)",
+   706
+  ],
+  [
+   "(zone sans nom OSM : sud-est de Palais de la Culture, 0.5 km)",
+   642
+  ],
+  [
+   "(zone sans nom OSM : nord-est de Assemblée Nationale, 0.75 km)",
+   606
+  ],
+  [
+   "(zone sans nom OSM : près de Gare de Bamako)",
+   604
+  ],
+  [
+   "(zone sans nom OSM : sud-est de Palais de la Culture, 1 km)",
+   537
+  ],
+  [
+   "(zone sans nom OSM : ouest de Gare de Bamako, 1 km)",
+   482
+  ],
+  [
+   "Rue 463",
+   390
+  ],
+  [
+   "(zone sans nom OSM : nord-est de Assemblée Nationale, 0.5 km)",
+   362
+  ],
+  [
+   "(zone sans nom OSM : près de Assemblée Nationale)",
+   362
+  ],
+  [
+   "RN27",
+   317
+  ],
+  [
+   "(zone sans nom OSM : près de CHU Gabriel Touré)",
+   202
+  ],
+  [
+   "(sans nom : primary_link)",
+   189
+  ],
+  [
+   "(zone sans nom OSM : sud-ouest de Musée National, 1 km)",
+   185
+  ],
+  [
+   "Boulevard du 22 Octobre",
+   162
+  ],
+  [
+   "RN7",
+   151
+  ]
+ ],
+ "grandes_routes_sans_lampadaire_apres": [
+  [
+   "(zone sans nom OSM : ouest de Gare de Bamako, 1 km)",
+   350
+  ]
+ ]
+}

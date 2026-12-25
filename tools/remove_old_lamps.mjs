@@ -6,6 +6,8 @@
 import fs from 'fs'; import zlib from 'zlib';
 const D = 'C:/Users/Kabakoo Apprenant.e/Documents/bamako_game/data/', BK = D + 'tiles_avant_lampadaires/', dry = process.argv.includes('--dry'), QS = 0.02;
 const man = JSON.parse(fs.readFileSync(D + 'manifest.json', 'utf8')), TILE = man.tile, TX0 = man.tx0, TZ0 = man.tz0;
+const KEEP = fs.existsSync(D + 'lampes_ponts_garder.json') ? JSON.parse(fs.readFileSync(D + 'lampes_ponts_garder.json', 'utf8')).mats : [];   // mâts des ponts du Niger gardés tels quels (photo de l'utilisateur, maj 2412)
+const kept = (x, z) => KEEP.some(([a, b]) => (a - x)**2 + (b - z)**2 < 1.0);
 if (!fs.existsSync(BK) && !dry) { fs.mkdirSync(BK); for (const t of man.tiles) fs.copyFileSync(D + `tiles/t_${t.ix}_${t.iz}.bin.gz`, BK + `t_${t.ix}_${t.iz}.bin.gz`); }
 const src = (ix, iz) => (fs.existsSync(BK + `t_${ix}_${iz}.bin.gz`) ? BK : D + 'tiles/') + `t_${ix}_${iz}.bin.gz`;
 function parse(buf) {
@@ -23,7 +25,7 @@ for (const t of man.tiles) {
   const tl = parse(fs.readFileSync(src(t.ix, t.iz))); tiles.set(t.ix + '_' + t.iz, tl); const { head, secs } = tl;
   if (secs.pos) { tl.q = new Int16Array(secs.pos.buffer.slice(secs.pos.byteOffset, secs.pos.byteOffset + head.n*6)); tl.c = new Uint8Array(secs.col.buffer.slice(secs.col.byteOffset, secs.col.byteOffset + head.n*4)); }
   if (secs.cols && head.nc) { const f = new Float32Array(secs.cols.buffer.slice(secs.cols.byteOffset, secs.cols.byteOffset + head.nc*20));
-    for (let k = 0; k < head.nc; k++) { const r = f[k*5 + 2], hh = f[k*5 + 4] - f[k*5 + 3]; if (r < 0.1 || r > 0.4 || hh < 8 || hh > 14) continue; poles.push({ x: f[k*5] + head.ox, z: f[k*5 + 1] + head.oz, r, y0: f[k*5 + 3], y1: f[k*5 + 4] }); } }
+    for (let k = 0; k < head.nc; k++) { const r = f[k*5 + 2], hh = f[k*5 + 4] - f[k*5 + 3]; if (r < 0.1 || r > 0.4 || hh < 8 || hh > 14) continue; { const px = f[k*5] + head.ox, pz = f[k*5 + 1] + head.oz; if (kept(px, pz)) continue; poles.push({ x: px, z: pz, r, y0: f[k*5 + 3], y1: f[k*5 + 4] }); } } }
 }
 console.log('mâts à remplacer:', poles.length);
 const ARM = 3.6, ARM_Y = 3.2, removed = new Map(); let nPole = 0, nArm = 0, nHead = 0;
