@@ -411,6 +411,7 @@ export class World {
   async init() {
     this.gf = null; fetch('data/gfine.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { const u = new Uint8Array(b), hl = new DataView(b).getUint32(0, true); this.gf = { hdr: JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl))), base: 4 + hl, u }; }).catch(() => { this.gf = null; });   // hauteur fine du sol (trottoirs) : data/gfine.bin (tools/make_gfine.mjs)
     this.man = await (await fetch('data/manifest.json', { cache: 'no-cache' })).json(); this.index = new Map(this.man.tiles.map(t => [t.ix + ',' + t.iz, t]));
+    this.supp = null; try { const r = await fetch('data/arbres_supp.bin.gz?v=1'); if (r.ok) { const raw = gunzipSync(new Uint8Array(await r.arrayBuffer())), hl = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + hl))), b0 = raw.byteOffset + 4 + hl; this.supp = new Map(H.tiles.map(([ix, iz, s0, n]) => [ix + ',' + iz, new DataView(raw.buffer, b0 + s0*8, n*8)])); } } catch (e) { console.warn('arbres supplémentaires indisponibles', e); }   // arbres supplémentaires par dalle (tools/arbres_supp.mjs) : mêmes 8 octets que la section « tn » des dalles
     return this;
   }
   tileKey(x, z) { return Math.floor((x - this.man.tx0)/this.man.tile) + ',' + Math.floor((z - this.man.tz0)/this.man.tile); }
@@ -464,6 +465,13 @@ export class World {
     if (head.ntn && off.tn !== undefined) {   // arbres issus de données réelles (tools/arbres_reels.mjs), 8 octets chacun : x, z, y (int16 : 5 cm, 5 cm, 1 cm), octet d'espèce (quartet bas = espèce, quartet haut = classe de taille mesurée), graine (la graine sert aussi de rang : seuls les premiers % sont gardés selon le palier de qualité)
       const nn = head.ntn, dvt = new DataView(buf, base + off.tn, nn*8), keep = Math.round((this.q.newTrees ?? 1)*256), old = head.nt || 0, tr = new Float32Array((old + nn)*6), sp = new Uint8Array(old + nn).fill(NONE); if (old) tr.set(t.trees); let m = old;
       for (let k = 0; k < nn; k++) { const seed = dvt.getUint8(k*8 + 7); if (seed >= keep) continue; const x = dvt.getInt16(k*8, true)*0.05, z = dvt.getInt16(k*8 + 2, true)*0.05, y = dvt.getInt16(k*8 + 4, true)*0.01, sb = dvt.getUint8(k*8 + 6), s = sb & 15, d = dims(s, seed, x + t.ox, z + t.oz, sb >> 4);
+        tr[m*6] = x; tr[m*6 + 1] = y; tr[m*6 + 2] = z; tr[m*6 + 3] = d.th; tr[m*6 + 4] = d.ch; tr[m*6 + 5] = d.R; sp[m] = s; m++; }
+      t.trees = tr.subarray(0, m*6); t.nt = m; t.tsp = sp.subarray(0, m);
+    }
+    const su = this.supp && this.supp.get(head.ix + ',' + head.iz);
+    if (su) {   // arbres supplémentaires de la dalle (couvert dense, alignements, bosquets) : le palier de qualité (suppTrees) ne garde que les premiers %, la graine sert de rang
+      const nn = su.byteLength/8, keep = Math.round((this.q.suppTrees ?? 1)*256), old = t.nt || 0, tr = new Float32Array((old + nn)*6), sp = new Uint8Array(old + nn).fill(NONE); if (old) { tr.set(t.trees); if (t.tsp) sp.set(t.tsp); } let m = old;
+      for (let k = 0; k < nn; k++) { const seed = su.getUint8(k*8 + 7); if (seed >= keep) continue; const x = su.getInt16(k*8, true)*0.05, z = su.getInt16(k*8 + 2, true)*0.05, y = su.getInt16(k*8 + 4, true)*0.01, sb = su.getUint8(k*8 + 6), s = sb & 15, d = dims(s, seed, x + t.ox, z + t.oz, sb >> 4);
         tr[m*6] = x; tr[m*6 + 1] = y; tr[m*6 + 2] = z; tr[m*6 + 3] = d.th; tr[m*6 + 4] = d.ch; tr[m*6 + 5] = d.R; sp[m] = s; m++; }
       t.trees = tr.subarray(0, m*6); t.nt = m; t.tsp = sp.subarray(0, m);
     }

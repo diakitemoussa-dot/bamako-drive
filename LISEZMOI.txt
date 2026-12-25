@@ -1,6 +1,13 @@
 BAMAKO DRIVE - jeu de conduite dans la ville de Bamako (three.js, navigateur)
 ==========================================================================
 
+ARBRES SUPPLEMENTAIRES (couvert dense, alignements d'avenue, bosquets) : fichier a part, sans regenerer les dalles
+- tools/arbres_supp.mjs (relancable, graines fixes) ecrit data/arbres_supp.bin.gz (+ data/arbres_supp_stats.json) ; js/world.js le charge dans World.init (?v=1, a incrementer si le fichier change) et ajoute, dalle par dalle, les arbres des dalles proches du joueur (memes 8 octets que la section « tn » : memes colliders de tronc, meme rendu, meme vent unique de la meteo, memes teintes tirees par arbre).
+- Palier de qualite (js/quality.js, champ suppTrees) : Econome 30 %, Moyenne 65 %, Elevee 100 % des arbres ajoutes ; le plafond d'arbres dessines (maxTrees) et les distances (treeNear / treeFar) restent ceux de chaque palier. Les arbres des alignements d'avenue passent en premier dans le rang.
+- Sources : ESA WorldCover 10 m 2021 (classe « arbres », CC BY 4.0, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium) pour le couvert dense (densite selon la part de pixels « arbres » alentour, cœur de bois plus serre, berge du Niger avec plus de palmiers) la ou ni la canopee Meta/WRI (CC BY 4.0) ni les dalles n'ont d'arbre ; routes du graphe du jeu (issues d'OpenStreetMap, ODbL) pour les alignements d'avenue (bas-cotes des routes de rang 2 a 5, surtout en quartier vert) ; bosquets de la Cite administrative et de l'echangeur : releves A L'OEIL sur la vue satellite fournie par l'utilisateur (tools/arbres_supp_bosquets.json ; aucune extraction automatique, aucune image copiee).
+- Jamais : chaussee, voie, bordure, objets au sol, batiments, murs de cloture (data/murs_osm.json), stations-service, monuments (boites de data/landmarks.glb), fleuve, ponts / rampes ; alignements a 18 m des feux, 9 m des panneaux et 24 m des carrefours.
+- Les especes sont celles deja dans le jeu (js/tree_species.js : manguier, caicedrat, palmier, flamboyant, eucalyptus, platane / fevier / orme de New York, arbuste). Aucun nom bambara n'est donne : a valider avec l'equipe highdigenous (voir le rapport de l'agent).
+
 LANCER LE JEU
 -------------
 Sur l'ordinateur : double-cliquer sur  lancer_jeu.bat  (Node.js est requis, il est déjà installé ici).
