@@ -75,7 +75,7 @@ export class SotramaLine {
     const E = this.E, p = this.p; this.t += dt; let lock = this.phase === 'service';
     if (this.phase === 'service') this._service(dt);
     else if (this.phase === 'drive') {
-      if (ex.limit != null && ex.kmh > ex.limit + 14) { this.hurt(1.8*dt); this.speedT = (this.speedT || 0) - dt; if (this.speedT <= 0) { this.speedT = 6; const l = reaction('fast'); E.toast(l, 'bad', 1.6); say('Passagers', l); } }
+      if (ex.limit != null && ex.kmh > ex.limit + 25) { this.hurt(0.7*dt); this.speedT = (this.speedT || 0) - dt; if (this.speedT <= 0) { this.speedT = 6; const l = reaction('fast'); E.toast(l, 'bad', 1.6); say('Passagers', l); } }
       const f = follow(E, this, p, dt); E.ui.setGuide('Arrêt ' + (this.idx + 1) + '/' + this.stops.length + ' · ' + this.dest.name, distTxt(f.dd), f.rel, 'dest');
       E.ui.setPatience(this.satisf, this.pax.length + '/' + CAP + ' · ' + fmt(this.earned), '🚌');
       if (this.satisf <= 0) { this.phase = 'angry'; this.angry = true; E.ui.say('Passagers', 'Arrête-toi ! On descend, tu conduis trop mal !'); }
