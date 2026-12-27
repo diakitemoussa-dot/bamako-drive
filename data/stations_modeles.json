@@ -1,0 +1,3798 @@
+{
+ "licence": "Positions et noms : données OpenStreetMap (c) les contributeurs d'OpenStreetMap, licence ODbL, https://www.openstreetmap.org/copyright (via data/stations_service.json). Compléments : Overture Maps Places (CDLA Permissive 2.0 / CC BY) et relevé manuel de fiches publiques Google Maps (nom, position et marque lue seulement ; aucun avis, photo ni texte copié). Couleurs de marque : data/stations_marques.json.",
+ "genere_par": "tools/placer_stations.mjs (relancer écrase « stations » ; la table « livrees » existante est conservée)",
+ "date": "2026-12-24",
+ "repere": "x est, z sud, mètres. placement : (cx, cz) centre de l'auvent principal ; axe_deg = axe long u (atan2(dz,dx)) ; front_deg = côté route v ; auvents/boutique/totem en repère local (u le long de l'axe, v vers la route, mètres) ; dalle = rectangle béton local.",
+ "niveaux": {
+  "1": "reconnue : marque + apparence établie (Shell, Oryx) : couleurs et nom de la marque en texte, architecture générique",
+  "2": "marque connue, enseigne actuelle incertaine (ex-Total, Oilibya/OLA, Star) : modèle neutre + texte OSM seulement",
+  "3": "non reconnue : modèle neutre, nom propre OSM seulement s'il existe"
+ },
+ "bilan": {
+  "niveau1": 12,
+  "niveau2": 18,
+  "niveau3": 16,
+  "non_modelisees": 10,
+  "total": 56
+ },
+ "livrees": {
+  "_aide": "Table pilotable. Une station passe au niveau 1 en renseignant stations.<id>.niveau = 1, .livree = <clé ci-dessous> et .nom_affiche (texte). Couleurs en #RRGGBB (sRVB). Pour une nouvelle enseigne : ajouter une entrée ici (copier « neutre ») puis y renvoyer la station. Aucune forme de logo n'est reproduite : seulement des couleurs et du texte.",
+  "neutre": {
+   "marque": null,
+   "source": "neutre : aucune couleur de marque",
+   "auvent": {
+    "fascia": "#C9C6BE",
+    "bande": "#9B978D",
+    "dessous": "#EFECE4",
+    "poteaux": "#A9A59C",
+    "texte": "#34322F"
+   },
+   "totem": {
+    "fond": "#E4E1D8",
+    "texte": "#34322F",
+    "mat": "#8F8B82"
+   },
+   "boutique": {
+    "murs": "#E8DCC4",
+    "bandeau": "#C9C6BE",
+    "liseret": "#9B978D",
+    "toit": "#B8B2A6",
+    "vitre": "#41545E"
+   },
+   "pompes": {
+    "corps": "#D8D5CD",
+    "accent": "#6F6B63",
+    "ecran": "#2B2A28"
+   },
+   "sol": "#B9B6AE",
+   "ilot": "#C9C6BE"
+  },
+  "shell": {
+   "marque": "Shell",
+   "source": "data/stations_marques.json : jaune #FBCE07 / rouge #DD1D21 (sources tierces) ; formes locales inconnues ; texte SHELL, pas de logo",
+   "auvent": {
+    "fascia": "#FBCE07",
+    "bande": "#DD1D21",
+    "dessous": "#FFFFFF",
+    "poteaux": "#EDEDED",
+    "texte": "#DD1D21"
+   },
+   "totem": {
+    "fond": "#FBCE07",
+    "texte": "#DD1D21",
+    "mat": "#EDEDED"
+   },
+   "boutique": {
+    "murs": "#F2F0EA",
+    "bandeau": "#FBCE07",
+    "liseret": "#DD1D21",
+    "toit": "#D9D6CE",
+    "vitre": "#41545E"
+   },
+   "pompes": {
+    "corps": "#F2F0EA",
+    "accent": "#DD1D21",
+    "ecran": "#2B2A28"
+   },
+   "sol": "#B9B6AE",
+   "ilot": "#DDDAD2"
+  },
+  "oryx": {
+   "marque": "Oryx",
+   "source": "data/stations_marques.json : charte 2020 rouge #E31837 / noir #1F1E21 ; forme locale inconnue ; texte ORYX, pas de logo ; boutique OASIS non écrite (non établie ici)",
+   "auvent": {
+    "fascia": "#1F1E21",
+    "bande": "#E31837",
+    "dessous": "#F4F2EC",
+    "poteaux": "#2B2A2D",
+    "texte": "#FFFFFF"
+   },
+   "totem": {
+    "fond": "#1F1E21",
+    "texte": "#FFFFFF",
+    "mat": "#2B2A2D"
+   },
+   "boutique": {
+    "murs": "#3A393B",
+    "bandeau": "#1F1E21",
+    "liseret": "#E31837",
+    "toit": "#2B2A2D",
+    "vitre": "#41545E"
+   },
+   "pompes": {
+    "corps": "#E9E7E1",
+    "accent": "#E31837",
+    "ecran": "#2B2A28"
+   },
+   "sol": "#A9A69E",
+   "ilot": "#CFCCC4"
+  }
+ },
+ "stations": {
+  "st01": {
+   "id": "st01",
+   "nom_osm": "Station Total",
+   "marque_osm": "Station Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Station Total",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Station Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Station Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 6 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -2383.2,
+    "cz": 1622.1,
+    "axe_deg": 176.1,
+    "front_deg": 266.1,
+    "y_sol_moyen": 0.07,
+    "pente_m": 0.41,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 3.2,
+      "L": 16.5,
+      "W": 8,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.1,
+     "L": 7.4,
+     "W": 5
+    },
+    "totem": {
+     "u": 10.5,
+     "v": 8
+    },
+    "dalle": {
+     "u0": -10.7,
+     "u1": 13.6,
+     "v0": -13.1,
+     "v1": 11.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 1,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6
+  },
+  "st02": {
+   "id": "st02",
+   "nom_osm": "Station Halimatou Services",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "Station Halimatou Services",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « Station Halimatou Services » écrit en texte simple.",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 6.3 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": -2339.2,
+    "cz": -1605.4,
+    "axe_deg": 34.3,
+    "front_deg": 124.3,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.8,
+      "L": 9.3,
+      "W": 5.1,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 8.2,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 6.9,
+     "v": 5.1
+    },
+    "dalle": {
+     "u0": -7.1,
+     "u1": 12.7,
+     "v0": -4.5,
+     "v1": 8.2
+    }
+   },
+   "retirer_batiments": [
+    [
+     -2343.64,
+     -1606.9,
+     -2334.62,
+     -1598.88
+    ],
+    [
+     -2347.54,
+     -1605.34,
+     -2339.52,
+     -1595.88
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 1,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6.3
+  },
+  "st03": {
+   "id": "st03",
+   "nom_osm": "Bps",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "Bps",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « Bps » écrit en texte simple.",
+   "remarques": [
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 2) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 12 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -2256.1,
+    "cz": -1815.1,
+    "axe_deg": 22.1,
+    "front_deg": 112.1,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.6,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -11.6,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     -2253.02,
+     -1826.24,
+     -2236.94,
+     -1809.48
+    ],
+    [
+     -2261.62,
+     -1830.06,
+     -2250.82,
+     -1814.84
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 12
+  },
+  "st04": {
+   "id": "st04",
+   "nom_osm": "Station d'essence Etoile",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 neutre sans nom : doublon avec st05 (« Station d'essence Etoile » contre « Station d'essence 3PS », 26 m d'écart) : la marque et le nom réels sont contradictoires dans OSM, rien n'est affiché. À trancher sur place puis promouvoir.",
+   "remarques": [
+    "fusion avec st05",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 7.3 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -2216,
+    "cz": -1797.3,
+    "axe_deg": 21.8,
+    "front_deg": 111.8,
+    "y_sol_moyen": 0,
+    "pente_m": 0.06,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -3.3,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 7.3
+  },
+  "st05": {
+   "id": "st05",
+   "nom_osm": "Station d'essence 3PS",
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Doublon probable de st04 (noms ou marques différents (« Station d'essence 3PS » / « Station d'essence Etoile ») : identité non établie, un seul modèle neutre est posé). Fusionné, pas de second modèle.",
+   "fiabilite": null
+  },
+  "st06": {
+   "id": "st06",
+   "nom_osm": "Shell",
+   "marque_osm": "Shell",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par OSM (Shell), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié)",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Shell » (confirmation à 3 m)",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 4.1 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": -2114.8,
+    "cz": -311.9,
+    "axe_deg": 75.3,
+    "front_deg": 345.3,
+    "y_sol_moyen": 0.1,
+    "pente_m": 0.41,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.7,
+      "L": 14.5,
+      "W": 5.1,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.6,
+     "L": 6.5,
+     "W": 5
+    },
+    "totem": {
+     "u": 9.5,
+     "v": 4.1
+    },
+    "dalle": {
+     "u0": -8.4,
+     "u1": 11.3,
+     "v0": -10.3,
+     "v1": 5.9
+    }
+   },
+   "retirer_batiments": [
+    [
+     -2119.44,
+     -320.94,
+     -2106.72,
+     -300.24
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 7,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4.1
+  },
+  "st07": {
+   "id": "st07",
+   "nom_osm": null,
+   "marque_osm": "Station Oryx",
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 neutre sans nom : doublon avec st08 (« Station Oryx » contre « Gamby Petrulum », 33 m d'écart) : la marque et le nom réels sont contradictoires dans OSM, rien n'est affiché. À trancher sur place puis promouvoir.",
+   "remarques": [
+    "fusion avec st08",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 4.1 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1943.6,
+    "cz": -1658.8,
+    "axe_deg": 22.9,
+    "front_deg": 292.9,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -3.3,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1943.6,
+     -1664.62,
+     -1930.36,
+     -1648.94
+    ],
+    [
+     -1954.24,
+     -1669.02,
+     -1938.72,
+     -1652.3
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4.1
+  },
+  "st08": {
+   "id": "st08",
+   "nom_osm": null,
+   "marque_osm": "Gamby Petrulum",
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Doublon probable de st07 (noms ou marques différents (« Gamby Petrulum » / « Station Oryx ») : identité non établie, un seul modèle neutre est posé). Fusionné, pas de second modèle.",
+   "fiabilite": null
+  },
+  "st09": {
+   "id": "st09",
+   "nom_osm": null,
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 : station non reconnue et sans nom OSM, modèle neutre sans aucun texte.",
+   "remarques": [
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 4 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": -1774.6,
+    "cz": -1922.4,
+    "axe_deg": 22.6,
+    "front_deg": 292.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 14.8,
+      "W": 10.7,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 9.6,
+     "v": 6.1
+    },
+    "dalle": {
+     "u0": -9.9,
+     "u1": 12.7,
+     "v0": -7.8,
+     "v1": 9.2
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1787.38,
+     -1933.9,
+     -1769.56,
+     -1918.32
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4
+  },
+  "st10": {
+   "id": "st10",
+   "nom_osm": "Yara Oil",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "YARA OIL",
+   "raison": "Niveau 2 : OSM dit « Yara Oil » et une fiche Google Maps « Station YARA OIL » le confirme : marque Yara Oil connue, aspect inconnu : modèle neutre, seul le nom « YARA OIL » est écrit, aucune couleur ni logo.",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Station YARA OIL » (confirmation à 11 m)",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 5.7 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1741.9,
+    "cz": 111.8,
+    "axe_deg": 36.5,
+    "front_deg": 306.5,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.5,
+      "L": 13.5,
+      "W": 6.5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 9,
+     "v": 6.6
+    },
+    "dalle": {
+     "u0": -9.2,
+     "u1": 12.1,
+     "v0": -3.2,
+     "v1": 9.7
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1738.22,
+     107.76,
+     -1728.32,
+     119.32
+    ],
+    [
+     -1751.08,
+     102.42,
+     -1738.28,
+     116.48
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 5.7
+  },
+  "st11": {
+   "id": "st11",
+   "nom_osm": "Dia-Negoce",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "Dia-Negoce",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « Dia-Negoce » écrit en texte simple.",
+   "remarques": [
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 5) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 2.8 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1654.6,
+    "cz": 1449.7,
+    "axe_deg": 83.6,
+    "front_deg": 353.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.5,
+      "L": 13.5,
+      "W": 6.5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 9,
+     "v": 6.6
+    },
+    "dalle": {
+     "u0": -9.2,
+     "u1": 12.1,
+     "v0": -3.2,
+     "v1": 9.7
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1660.26,
+     1445.08,
+     -1647.46,
+     1458.28
+    ],
+    [
+     -1660.26,
+     1445.08,
+     -1647.46,
+     1461.3
+    ],
+    [
+     -1652.44,
+     1437.76,
+     -1634.7,
+     1456.88
+    ],
+    [
+     -1652.44,
+     1443.54,
+     -1634.7,
+     1456.86
+    ],
+    [
+     -1655,
+     1445.08,
+     -1647.46,
+     1461.3
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 2,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2.8
+  },
+  "st12": {
+   "id": "st12",
+   "nom_osm": "Station Totale",
+   "marque_osm": "Totale",
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Doublon probable de st13 (noms ou marques différents (« Station Totale » / « Station Shell ») : identité non établie, un seul modèle neutre est posé). Fusionné, pas de second modèle.",
+   "fiabilite": null
+  },
+  "st13": {
+   "id": "st13",
+   "nom_osm": "Station Shell",
+   "marque_osm": "Shell",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "TOTAL",
+   "raison": "Niveau 2 : st12 (OSM « Totale ») et st13 (OSM « Shell ») sont une seule station ; une fiche Google Maps y place « Total Énergies » : marque Total connue, mais TotalEnergies a quitté le Mali (enseigne actuelle inconnue) : modèle neutre, seul le nom « TOTAL » est écrit, aucune couleur ni logo.",
+   "remarques": [
+    "« Station Shell » de st13 (OSM) non confirmée par Google, qui ne montre qu'un Total Énergies",
+    "st12 et st13 fusionnées en une seule station",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Total Énergies » (confirmation à 32 m)",
+    "position retenue : Google Maps (relevé manuel) (x -1668.3, z 442) ; positions évaluées : principale + Google Maps (relevé manuel) (x -1668.3, z 442) (la meilleure place libre est retenue)",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : point Google Maps (relevé manuel) seul",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1668.3,
+    "cz": 442,
+    "axe_deg": 169.2,
+    "front_deg": 79.2,
+    "y_sol_moyen": 0.11,
+    "pente_m": 0.42,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 3.2,
+      "L": 16.5,
+      "W": 8,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 10.5,
+     "v": 8
+    },
+    "dalle": {
+     "u0": -10.7,
+     "u1": 13.6,
+     "v0": -3.3,
+     "v1": 11.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st14": {
+   "id": "st14",
+   "nom_osm": "SDS station d'essence",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "SDS station d'essence",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « SDS station d'essence » écrit en texte simple.",
+   "remarques": [
+    "pas de amenity=fuel dans OSM : simple POI portant un nom de station, position approximative",
+    "certitude : osm_poi_sans_amenity_fuel"
+   ],
+   "fiabilite": {
+    "position": "moyenne : emprise à confirmer, décalée de 4 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "estimée (à confirmer)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "emprise Overture / Google Open Buildings (à confirmer)",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": -1631.2,
+    "cz": -973.3,
+    "axe_deg": 114.9,
+    "front_deg": 204.9,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.4,
+      "L": 8.8,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.1,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 6.6,
+     "v": 3.2
+    },
+    "dalle": {
+     "u0": -5.6,
+     "u1": 8.4,
+     "v0": -9.8,
+     "v1": 5
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1638.12,
+     -977.96,
+     -1628.14,
+     -966.04
+    ],
+    [
+     -1628.32,
+     -979.8,
+     -1621.14,
+     -973
+    ],
+    [
+     -1627.44,
+     -971.44,
+     -1617.02,
+     -962.42
+    ],
+    [
+     -1642.44,
+     -968,
+     -1634.18,
+     -959.76
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4
+  },
+  "st15": {
+   "id": "st15",
+   "nom_osm": "Shell",
+   "marque_osm": "Shell",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par OSM (Shell), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié)",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Shell » (autre point Shell à 83 m (même point qu'Overture))",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 3 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 4,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": -1603.9,
+    "cz": 196.2,
+    "axe_deg": 34.9,
+    "front_deg": 304.9,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 21,
+      "W": 16,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 14,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 12.7,
+     "v": 8.8
+    },
+    "dalle": {
+     "u0": -13,
+     "u1": 18.5,
+     "v0": -10.5,
+     "v1": 11.9
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1615.86,
+     178.56,
+     -1583.38,
+     211.06
+    ],
+    [
+     -1602.94,
+     194.14,
+     -1583.38,
+     216.52
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 3
+  },
+  "st16": {
+   "id": "st16",
+   "nom_osm": "Aba Oil Services",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "Aba Oil Services",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « Aba Oil Services » écrit en texte simple.",
+   "remarques": [
+    "pas de amenity=fuel dans OSM : simple POI portant un nom de station, position approximative",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « AB OIL » (confirmation à 12 m)",
+    "certitude : osm_poi_sans_amenity_fuel"
+   ],
+   "fiabilite": {
+    "position": "moyenne : emprise à confirmer, décalée de 2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "estimée (à confirmer)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "emprise Overture / Google Open Buildings (à confirmer)",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": -1538.8,
+    "cz": 1384.3,
+    "axe_deg": 61.4,
+    "front_deg": 151.4,
+    "y_sol_moyen": 0.1,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.2,
+      "L": 8.3,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.1,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 6.4,
+     "v": 3
+    },
+    "dalle": {
+     "u0": -4.6,
+     "u1": 7.4,
+     "v0": -9,
+     "v1": 4
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1545.62,
+     1374.7,
+     -1535.64,
+     1386.14
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 3,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2
+  },
+  "st17": {
+   "id": "st17",
+   "nom_osm": "Oilibya",
+   "marque_osm": "Oilibya",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Oilibya",
+   "remarques": [
+    "conflit de sources : Overture/Uberall place un « Shell » (0,99) à 19 m (x -1473, z -474) alors qu'OSM dit Oilibya / OLA ÉNERGIE : marque non tranchée.",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Oilibya) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Oilibya » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 6.1 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1483.3,
+    "cz": -466.2,
+    "axe_deg": 165.6,
+    "front_deg": 255.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.5,
+      "L": 13.5,
+      "W": 6.5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 9,
+     "v": 6.6
+    },
+    "dalle": {
+     "u0": -9.2,
+     "u1": 12.1,
+     "v0": -3.2,
+     "v1": 9.7
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1489.62,
+     -473.7,
+     -1478.36,
+     -463.86
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6.1
+  },
+  "st18": {
+   "id": "st18",
+   "nom_osm": null,
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 : station non reconnue et sans nom OSM, modèle neutre sans aucun texte.",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": -1484.1,
+    "cz": -1510.1,
+    "axe_deg": 90.8,
+    "front_deg": 180.8,
+    "y_sol_moyen": 0.07,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.4,
+      "L": 8.8,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.1,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 6.6,
+     "v": 3.2
+    },
+    "dalle": {
+     "u0": -6.9,
+     "u1": 9.7,
+     "v0": -11.1,
+     "v1": 6.3
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1487.58,
+     -1517.54,
+     -1481.06,
+     -1507.2
+    ],
+    [
+     -1477.5,
+     -1514.7,
+     -1469.88,
+     -1505.46
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st19": {
+   "id": "st19",
+   "nom_osm": null,
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Doublon probable de st18 (même station cartographiée deux fois : on garde le point ayant la meilleure emprise). Fusionné, pas de second modèle.",
+   "fiabilite": null
+  },
+  "st20": {
+   "id": "st20",
+   "nom_osm": "Shell",
+   "marque_osm": "Shell",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par OSM (Shell), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 1 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": -1273.5,
+    "cz": 1237.6,
+    "axe_deg": 55.3,
+    "front_deg": 145.3,
+    "y_sol_moyen": 0.05,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 20,
+      "W": 8.6,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 13.5,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 12.2,
+     "v": 5.1
+    },
+    "dalle": {
+     "u0": -10.4,
+     "u1": 15.9,
+     "v0": -4.7,
+     "v1": 6.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1282.18,
+     1224.04,
+     -1263.6,
+     1245.42
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 2,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 1
+  },
+  "st21": {
+   "id": "st21",
+   "nom_osm": "Oryx",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 1,
+   "livree": "oryx",
+   "nom_affiche": "ORYX",
+   "raison": "Niveau 1 : marque Oryx identifiée par OSM (Oryx), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 4 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": -1255.7,
+    "cz": -568.8,
+    "axe_deg": 166.6,
+    "front_deg": 76.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.6,
+      "L": 11.2,
+      "W": 6.7,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -7.4,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.8,
+     "v": 6.8
+    },
+    "dalle": {
+     "u0": -8.1,
+     "u1": 10.9,
+     "v0": -12.4,
+     "v1": 9.9
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1270.22,
+     -581.88,
+     -1251.32,
+     -562.28
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4
+  },
+  "st22": {
+   "id": "st22",
+   "nom_osm": null,
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 : station non reconnue et sans nom OSM, modèle neutre sans aucun texte.",
+   "remarques": [
+    "2 arbre(s) de la dalle dans l'emprise (le modèle les traverse)",
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 0) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 16.5 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1178.2,
+    "cz": -1357.3,
+    "axe_deg": 111.8,
+    "front_deg": 21.8,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.5,
+      "L": 13.5,
+      "W": 6.5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 9,
+     "v": 6.6
+    },
+    "dalle": {
+     "u0": -7.9,
+     "u1": 10.8,
+     "v0": -1.9,
+     "v1": 8.4
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 2,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 16.5
+  },
+  "st23": {
+   "id": "st23",
+   "nom_osm": null,
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 1) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 12.2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1091.5,
+    "cz": -1639.2,
+    "axe_deg": 18.6,
+    "front_deg": 288.6,
+    "y_sol_moyen": 0.07,
+    "pente_m": 0.41,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.5,
+      "L": 13.5,
+      "W": 6.5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -7.3,
+     "L": 6.1,
+     "W": 5
+    },
+    "totem": {
+     "u": 9,
+     "v": 6.6
+    },
+    "dalle": {
+     "u0": -9.2,
+     "u1": 12.1,
+     "v0": -12.3,
+     "v1": 9.7
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1101.24,
+     -1655.26,
+     -1084.28,
+     -1641.96
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 12.2
+  },
+  "st24": {
+   "id": "st24",
+   "nom_osm": null,
+   "marque_osm": "Ben&Co",
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 : station non reconnue et sans nom OSM, modèle neutre sans aucun texte.",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": -1031.1,
+    "cz": -1289.6,
+    "axe_deg": 115.1,
+    "front_deg": 205.1,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.3,
+      "L": 10.6,
+      "W": 6.2,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -7.2,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 6.2
+    },
+    "dalle": {
+     "u0": -7.8,
+     "u1": 10.6,
+     "v0": -12.2,
+     "v1": 9.3
+    }
+   },
+   "retirer_batiments": [
+    [
+     -1039.94,
+     -1300.9,
+     -1022.78,
+     -1282.88
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st25": {
+   "id": "st25",
+   "nom_osm": null,
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par Overture Maps / localisateur Shell (moyenne), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "marque complétée par Overture : Overture Maps Places (release 2026-12-16.0), catégorie gas_station, source Uberall (localisateur Shell), licence CDLA Permissive 2.0 : https://docs.overturemaps.org/attribution/ : « Shell » (confiance 0,95) à 2 m ; OSM porte « Total » (ancien, TotalEnergies a quitté le Mali en 2025) ; le localisateur Shell liste « Shell Place de l'Indépendance » (nom seul) et la station est Boulevard de l'Indépendance.",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "terrain OSM (landuse) : mesuré",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": -712.8,
+    "cz": -664.7,
+    "axe_deg": 37.2,
+    "front_deg": 307.2,
+    "y_sol_moyen": 0.03,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.4,
+      "L": 16.1,
+      "W": 4.5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 11.6,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 10.3,
+     "v": 4.5
+    },
+    "dalle": {
+     "u0": -10.5,
+     "u1": 16.1,
+     "v0": -4.5,
+     "v1": 7.6
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st26": {
+   "id": "st26",
+   "nom_osm": "SHELL",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : station Shell lue sur une fiche Google Maps à 33 m du POI OSM « SHELL » (sans amenity=fuel), recoupée par Overture (« Shell Select » à 34 m) ; couleurs de marque issues de data/stations_marques.json, nom « SHELL » en texte simple ; forme exacte inconnue (générique).",
+   "remarques": [
+    "position OSM (POI) et position Google évaluées toutes deux ; la meilleure place libre est retenue",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Shell » (confirmation à 33 m)",
+    "1 arbre(s) de la dalle dans l'emprise (le modèle les traverse)",
+    "position retenue : position principale (x -295.2, z 290) ; positions évaluées : principale + Google Maps (relevé manuel) (x -307, z 320.4) (la meilleure place libre est retenue)",
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 4) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : osm_poi+google"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 4 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -297.3,
+    "cz": 286.6,
+    "axe_deg": 59,
+    "front_deg": 149,
+    "y_sol_moyen": 0.01,
+    "pente_m": 0.52,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.6,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -11.6,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     -294.94,
+     269.92,
+     -282.42,
+     282.64
+    ],
+    [
+     -305.5,
+     285.18,
+     -293.2,
+     299.24
+    ],
+    [
+     -318.86,
+     277.86,
+     -302.82,
+     295.02
+    ],
+    [
+     -311.74,
+     266.92,
+     -294.76,
+     281.3
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 1,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 1,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4
+  },
+  "st27": {
+   "id": "st27",
+   "nom_osm": null,
+   "marque_osm": "Station Mali Sadio",
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 : station non reconnue et sans nom OSM, modèle neutre sans aucun texte.",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 8.9 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -6.3,
+    "cz": -1394.6,
+    "axe_deg": 20.1,
+    "front_deg": 110.1,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 8.8,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 13.3,
+     "v0": -4.5,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     -13.9,
+     -1400.04,
+     -2.08,
+     -1386.5
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 1,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 8.9
+  },
+  "st28": {
+   "id": "st28",
+   "nom_osm": "BOUTIQUE SHELL",
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "POI OSM « BOUTIQUE SHELL » (boutique, pas une station), sans amenity=fuel, bâtiment du jeu de plus de 8 m sur l'emprise : non établi comme station-service.",
+   "fiabilite": null
+  },
+  "st29": {
+   "id": "st29",
+   "nom_osm": "Total",
+   "marque_osm": "TotalEnergies",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (TotalEnergies) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 7.2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": 300.7,
+    "cz": -645.2,
+    "axe_deg": 60.6,
+    "front_deg": 150.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": -8.7,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -13.2,
+     "u1": 10.6,
+     "v0": -4.5,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 7.2
+  },
+  "st30": {
+   "id": "st30",
+   "nom_osm": null,
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par Overture Maps / localisateur Shell (forte), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "marque complétée par Overture : Overture Maps Places (release 2026-12-16.0), catégorie gas_station, source Uberall (localisateur Shell), licence CDLA Permissive 2.0 : https://docs.overturemaps.org/attribution/ : « Shell » (confiance 0,99) à 2 m du nœud OSM amenity=fuel sans marque.",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié)",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Shell » (confirmation à 2 m)",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "moyenne : emprise à confirmer",
+    "dimensions": "estimée (à confirmer)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "emprise Overture / Google Open Buildings (à confirmer)",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": 527.8,
+    "cz": -1003.3,
+    "axe_deg": 70.7,
+    "front_deg": 160.7,
+    "y_sol_moyen": 0.08,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.5,
+      "L": 10.5,
+      "W": 4.6,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 8.8,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 4.6
+    },
+    "dalle": {
+     "u0": -5.6,
+     "u1": 11.2,
+     "v0": -2.4,
+     "v1": 5.6
+    }
+   },
+   "retirer_batiments": [
+    [
+     519.98,
+     -1013.2,
+     533.36,
+     -997.48
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 7,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st31": {
+   "id": "st31",
+   "nom_osm": "Shell",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par OSM (Shell), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "moyenne : emprise à confirmer, décalée de 5.7 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "estimée (à confirmer)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "bâtiment OSM tagué amenity=fuel (le terrain de la station n'est pas cartographié) : dimensions du bâtiment, à confirmer",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": 709.1,
+    "cz": 134.9,
+    "axe_deg": 59.6,
+    "front_deg": 149.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 3.6,
+      "L": 20.8,
+      "W": 8.8,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 13.9,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 12.6,
+     "v": 8.8
+    },
+    "dalle": {
+     "u0": -12.9,
+     "u1": 18.4,
+     "v0": -4.5,
+     "v1": 11.9
+    }
+   },
+   "retirer_batiments": [
+    [
+     692.1,
+     121.98,
+     717.9,
+     154.16
+    ],
+    [
+     694.4,
+     145.58,
+     707.66,
+     159.28
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 2,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 5.7
+  },
+  "st32": {
+   "id": "st32",
+   "nom_osm": "STATION ÉTOILES",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 neutre sans nom : doublon avec st33 (« STATION ÉTOILES » contre « STATION SAID ET CO », 34 m d'écart) : la marque et le nom réels sont contradictoires dans OSM, rien n'est affiché. À trancher sur place puis promouvoir.",
+   "remarques": [
+    "fusion avec st33",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm_poi_sans_amenity_fuel"
+   ],
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 6.4 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": 971.3,
+    "cz": -2148.7,
+    "axe_deg": 173.8,
+    "front_deg": 83.8,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -3.3,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     966.46,
+     -2156.52,
+     980.6,
+     -2141.1
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6.4
+  },
+  "st33": {
+   "id": "st33",
+   "nom_osm": "STATION SAID ET CO",
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Doublon probable de st32 (noms ou marques différents (« STATION SAID ET CO » / « STATION ÉTOILES ») : identité non établie, un seul modèle neutre est posé). Fusionné, pas de second modèle.",
+   "fiabilite": null
+  },
+  "st34": {
+   "id": "st34",
+   "nom_osm": "Shell",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par OSM (Shell), couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié)",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Shell » (confirmation à 3 m)",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 4,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "terrain OSM (landuse) : mesuré",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": 1307.7,
+    "cz": -1368.7,
+    "axe_deg": 166.6,
+    "front_deg": 256.6,
+    "y_sol_moyen": 0.1,
+    "pente_m": 0.42,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 12.1,
+      "L": 28,
+      "W": 9,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.6,
+     "L": 11,
+     "W": 5
+    },
+    "totem": {
+     "u": 16.2,
+     "v": 17.4
+    },
+    "dalle": {
+     "u0": -15.2,
+     "u1": 18,
+     "v0": -12.3,
+     "v1": 19.2
+    }
+   },
+   "retirer_batiments": [
+    [
+     1288.8,
+     -1370.44,
+     1300.32,
+     -1355.12
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2
+  },
+  "st35": {
+   "id": "st35",
+   "nom_osm": "Titi Oil",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "Titi Oil",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « Titi Oil » écrit en texte simple.",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": 1372.9,
+    "cz": 2248.4,
+    "axe_deg": 0.9,
+    "front_deg": 270.9,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.7,
+      "L": 11.2,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.1,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.8,
+     "v": 3.5
+    },
+    "dalle": {
+     "u0": -8.1,
+     "u1": 10.9,
+     "v0": -11.1,
+     "v1": 6.6
+    }
+   },
+   "retirer_batiments": [
+    [
+     1350.28,
+     2235.98,
+     1364.94,
+     2249.56
+    ],
+    [
+     1365.16,
+     2242.56,
+     1380.16,
+     2249.68
+    ],
+    [
+     1371.08,
+     2253.04,
+     1379.66,
+     2259.72
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st36": {
+   "id": "st36",
+   "nom_osm": "Oilibya",
+   "marque_osm": "Oilibya",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "YARA OIL",
+   "raison": "Niveau 2 : une fiche Google Maps nomme « Station Yara Oil » ce point alors qu'OSM note Oilibya (nom probablement ancien) : modèle neutre, seul le nom « YARA OIL » est écrit, aucune couleur ni logo.",
+   "remarques": [
+    "conflit de sources : OSM Oilibya contre Google Yara Oil (5 m d'écart) ; Google retenu, à confirmer sur place",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Station Yara Oil » (confirmation à 5 m)",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": 1399.6,
+    "cz": -1388.6,
+    "axe_deg": 76,
+    "front_deg": 346,
+    "y_sol_moyen": 0.12,
+    "pente_m": 0.45,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 19,
+      "W": 8.6,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.4,
+     "L": 8.6,
+     "W": 5
+    },
+    "totem": {
+     "u": -11.7,
+     "v": 5.1
+    },
+    "dalle": {
+     "u0": -14.8,
+     "u1": 12,
+     "v0": -13.4,
+     "v1": 8.2
+    }
+   },
+   "retirer_batiments": [
+    [
+     1391.94,
+     -1400.98,
+     1404.98,
+     -1380.38
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 18,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st37": {
+   "id": "st37",
+   "nom_osm": "Oilibya",
+   "marque_osm": "Oilibya",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Oilibya",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Oilibya) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Oilibya » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "faible : nœud OSM seul, décalée de 4.5 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": 1516,
+    "cz": -259,
+    "axe_deg": 156.6,
+    "front_deg": 246.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 8.8,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 13.3,
+     "v0": -4.5,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     1504.24,
+     -257.34,
+     1518.34,
+     -242.62
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 4.5
+  },
+  "st38": {
+   "id": "st38",
+   "nom_osm": "Oilibya",
+   "marque_osm": "Oilibya",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : deux sources non OSM (fiche Google Maps et Overture/Uberall) placent un Shell à 32 m, contre « Oilibya » dans OSM (st37, Oilibya, à 54 m reste inchangée) ; couleurs de marque issues de data/stations_marques.json, nom « SHELL » en texte simple ; forme exacte inconnue (générique).",
+   "remarques": [
+    "conflit de sources : OSM Oilibya contre Google et Overture Shell ; deux sources non OSM retenues, à confirmer sur place",
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Shell » (confirmation à 32 m)",
+    "conflit de sources : Overture/Uberall place un « Shell » (0,99) à 32 m (x 1565, z -276) alors qu'OSM dit Oilibya et le POI « OLA ÉNERGIE » est au même point : marque non tranchée.",
+    "position retenue : Google Maps / Overture (relevé manuel) (x 1565.1, z -275.6) ; positions évaluées : principale + Google Maps / Overture (relevé manuel) (x 1565.1, z -275.6) (la meilleure place libre est retenue)",
+    "certitude : osm"
+   ],
+   "fiabilite": {
+    "position": "faible : point Google Maps / Overture (relevé manuel) seul",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": 1565.1,
+    "cz": -275.6,
+    "axe_deg": 154.4,
+    "front_deg": 244.4,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 3.2,
+      "L": 16.5,
+      "W": 8,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 11.8,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 10.5,
+     "v": 8
+    },
+    "dalle": {
+     "u0": -10.7,
+     "u1": 16.3,
+     "v0": -4.5,
+     "v1": 11.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st39": {
+   "id": "st39",
+   "nom_osm": "Total",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 5 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 4,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "terrain OSM (landuse) : mesuré",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": 1530.9,
+    "cz": -1417.3,
+    "axe_deg": 170.6,
+    "front_deg": 80.6,
+    "y_sol_moyen": 0.13,
+    "pente_m": 0.48,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 4.6,
+      "L": 28,
+      "W": 9,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.6,
+     "L": 11,
+     "W": 5
+    },
+    "totem": {
+     "u": 16.2,
+     "v": 9.9
+    },
+    "dalle": {
+     "u0": -14.4,
+     "u1": 17.2,
+     "v0": -11.5,
+     "v1": 10.9
+    }
+   },
+   "retirer_batiments": [
+    [
+     1512.72,
+     -1419.8,
+     1522.94,
+     -1407.96
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 39,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 5
+  },
+  "st40": {
+   "id": "st40",
+   "nom_osm": null,
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 6 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": 1599.7,
+    "cz": -2172.3,
+    "axe_deg": 163.4,
+    "front_deg": 253.4,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.2,
+      "L": 11.8,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.1,
+     "L": 5.3,
+     "W": 5
+    },
+    "totem": {
+     "u": 8.1,
+     "v": 3
+    },
+    "dalle": {
+     "u0": -7.1,
+     "u1": 9.9,
+     "v0": -9.8,
+     "v1": 4.8
+    }
+   },
+   "retirer_batiments": [
+    [
+     1594.9,
+     -2175.16,
+     1607.5,
+     -2165.8
+    ],
+    [
+     1594.9,
+     -2175.16,
+     1608.7,
+     -2165.8
+    ],
+    [
+     1593.9,
+     -2174.92,
+     1607.7,
+     -2165.56
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6
+  },
+  "st41": {
+   "id": "st41",
+   "nom_osm": "Medinacoura",
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Medinacoura",
+   "remarques": [
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Medinacoura » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "moyenne : emprise à confirmer, décalée de 2.2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "estimée (à confirmer)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "emprise Overture / Google Open Buildings (à confirmer)",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": 1664.5,
+    "cz": -1445.7,
+    "axe_deg": 84.6,
+    "front_deg": 174.6,
+    "y_sol_moyen": 0.15,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.6,
+      "L": 11.3,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 7.9,
+     "v": 3.4
+    },
+    "dalle": {
+     "u0": -6.1,
+     "u1": 8.9,
+     "v0": -1.8,
+     "v1": 4.4
+    }
+   },
+   "retirer_batiments": [
+    [
+     1659.42,
+     -1453.64,
+     1667.56,
+     -1438.06
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 20,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2.2
+  },
+  "st42": {
+   "id": "st42",
+   "nom_osm": "STATION BALLY OIL",
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Doublon probable de st43 (même station cartographiée deux fois : on garde le point ayant la meilleure emprise). Fusionné, pas de second modèle.",
+   "fiabilite": null
+  },
+  "st43": {
+   "id": "st43",
+   "nom_osm": "STATION BALLY OIL",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "STATION BALLY OIL",
+   "raison": "Niveau 3 : station non reconnue (aucune apparence connue), modèle neutre ; nom propre OSM « STATION BALLY OIL » écrit en texte simple.",
+   "remarques": [
+    "pas de amenity=fuel dans OSM : simple POI portant un nom de station, position approximative",
+    "certitude : osm_poi_sans_amenity_fuel"
+   ],
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 2.2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 1,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "enveloppe des bâtiments / auvents OSM : mesuré",
+   "source_orientation": "axe_long_batiment_osm",
+   "placement": {
+    "cx": 1789.1,
+    "cz": -1468.6,
+    "axe_deg": 169.4,
+    "front_deg": 79.4,
+    "y_sol_moyen": 0.05,
+    "pente_m": 0.36,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0.5,
+      "L": 10.4,
+      "W": 4,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.1,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.4,
+     "v": 3.3
+    },
+    "dalle": {
+     "u0": -5.6,
+     "u1": 8.4,
+     "v0": -9,
+     "v1": 4.3
+    }
+   },
+   "retirer_batiments": [
+    [
+     1780.64,
+     -1473.68,
+     1793.56,
+     -1465.22
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 29,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2.2
+  },
+  "st44": {
+   "id": "st44",
+   "nom_osm": null,
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "aucune route du jeu à moins de 168 m : station sans accès routier dans le jeu (auvent OSM mesuré, route absente des données)",
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": 1801.2,
+    "cz": 2356.4,
+    "axe_deg": 67.6,
+    "front_deg": 157.6,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 15.5,
+      "W": 7.9,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8,
+     "L": 7,
+     "W": 5
+    },
+    "totem": {
+     "u": 10,
+     "v": 4.8
+    },
+    "dalle": {
+     "u0": -10.2,
+     "u1": 13.1,
+     "v0": -13,
+     "v1": 7.9
+    }
+   },
+   "retirer_batiments": [
+    [
+     1783.36,
+     2341.32,
+     1797.12,
+     2353.82
+    ],
+    [
+     1797.48,
+     2337.18,
+     1805.66,
+     2353.82
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st45": {
+   "id": "st45",
+   "nom_osm": null,
+   "marque_osm": "Star",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Star",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Star) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Star » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": 1913.6,
+    "cz": 2102.4,
+    "axe_deg": 33.4,
+    "front_deg": 303.4,
+    "y_sol_moyen": 0.11,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 35.8,
+      "W": 8.9,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.5,
+     "L": 11,
+     "W": 5
+    },
+    "totem": {
+     "u": 20.1,
+     "v": 5.3
+    },
+    "dalle": {
+     "u0": -20.4,
+     "u1": 23.2,
+     "v0": -13.5,
+     "v1": 8.4
+    }
+   },
+   "retirer_batiments": [
+    [
+     1898.06,
+     2087.72,
+     1932.5,
+     2114.54
+    ],
+    [
+     1910.66,
+     2105.54,
+     1918.6,
+     2113.76
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 6,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2
+  },
+  "st46": {
+   "id": "st46",
+   "nom_osm": null,
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "bonne : emprise OSM, décalée de 2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": 1982.4,
+    "cz": 2135.1,
+    "axe_deg": 25.2,
+    "front_deg": 115.2,
+    "y_sol_moyen": 0.16,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 11.9,
+      "W": 10.9,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -9.5,
+     "L": 5.4,
+     "W": 5
+    },
+    "totem": {
+     "u": 8.2,
+     "v": 6.3
+    },
+    "dalle": {
+     "u0": -6.4,
+     "u1": 9.2,
+     "v0": -12.4,
+     "v1": 7.3
+    }
+   },
+   "retirer_batiments": [
+    [
+     1976.26,
+     2126.34,
+     1991.7,
+     2141.14
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 7,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2
+  },
+  "st47": {
+   "id": "st47",
+   "nom_osm": "Station Total du Fleuve",
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Station Total du Fleuve",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Station Total du Fleuve » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "bonne : emprise OSM",
+    "dimensions": "mesurée (OSM)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "auvent OSM (building=roof) mesuré",
+   "source_orientation": "axe long de l'auvent OSM",
+   "placement": {
+    "cx": 2105.2,
+    "cz": 2096.2,
+    "axe_deg": 119.1,
+    "front_deg": 29.1,
+    "y_sol_moyen": 0.07,
+    "pente_m": 0.4,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 0,
+      "L": 14.7,
+      "W": 8.1,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 10.9,
+     "v": 0,
+     "L": 4,
+     "W": 4
+    },
+    "totem": {
+     "u": 9.6,
+     "v": 4.9
+    },
+    "dalle": {
+     "u0": -9.8,
+     "u1": 15.4,
+     "v0": -6.5,
+     "v1": 8
+    }
+   },
+   "retirer_batiments": [
+    [
+     2097.92,
+     2085.6,
+     2111.94,
+     2102.42
+    ],
+    [
+     2103.8,
+     2080.94,
+     2117.16,
+     2104.3
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 1,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st48": {
+   "id": "st48",
+   "nom_osm": "Station AGG",
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Position trop incertaine : nœud « Station AGG » à 1,9 m d'altitude près d'un pont / d'une rampe (Avenue Al Quds), à 19 m de la route ; risque de poser un modèle sur l'ouvrage.",
+   "fiabilite": null
+  },
+  "st49": {
+   "id": "st49",
+   "nom_osm": null,
+   "marque_osm": "Total",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "Total",
+   "remarques": [
+    "certitude : osm"
+   ],
+   "raison": "Niveau 2 : marque connue (Total) mais enseigne ACTUELLE incertaine (TotalEnergies a quitté le Mali en 01/2025, réseau repris par Coly Energy puis NDC Énergie en 01/2026 ; Oilibya = OLA ; Star) : modèle neutre, seul le texte OSM « Total » est écrit, aucune couleur ni logo de marque.",
+   "fiabilite": {
+    "position": "moyenne : emprise à confirmer",
+    "dimensions": "estimée (à confirmer)",
+    "orientation": "OSM"
+   },
+   "ilots": 2,
+   "ilots_source": "hypothèse (surface du terrain)",
+   "sources_dimensions": "emprise Overture / Google Open Buildings (à confirmer)",
+   "source_orientation": "axe_long_emprise_osm",
+   "placement": {
+    "cx": 2511,
+    "cz": 2502.8,
+    "axe_deg": 53.7,
+    "front_deg": 143.7,
+    "y_sol_moyen": 8,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 2.1,
+      "L": 28,
+      "W": 9,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.6,
+     "L": 11,
+     "W": 5
+    },
+    "totem": {
+     "u": 16.2,
+     "v": 7.4
+    },
+    "dalle": {
+     "u0": -16.5,
+     "u1": 19.3,
+     "v0": -13.6,
+     "v1": 10.5
+    }
+   },
+   "retirer_batiments": [
+    [
+     2493.58,
+     2477.68,
+     2530.84,
+     2523.88
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st50": {
+   "id": "st50",
+   "nom_osm": "Shell",
+   "marque_osm": "Shell",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "shell",
+   "nom_affiche": "SHELL",
+   "raison": "Niveau 1 : marque Shell identifiée par Overture Maps / localisateur Shell + arrêt Sotrama OSM « Shell », couleurs de marque issues de data/stations_marques.json ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "source : Overture Maps Places (release 2026-12-16.0), catégorie gas_station, source Uberall (localisateur Shell), licence CDLA Permissive 2.0 : https://docs.overturemaps.org/attribution/",
+    "source : OpenStreetMap, arrêt Sotrama (survey 2019 SOTRAMA / World Bank) « Shell », x 1673, z -2218, à 31 m de ce point",
+    "source : Overture Maps Places (release 2026-12-16.0), catégorie gas_station, source Uberall (localisateur Shell), licence CDLA Permissive 2.0 : https://docs.overturemaps.org/attribution/ — nom lu « Shell » (0.99)",
+    "source : OpenStreetMap, arrêt Sotrama (survey 2019 SOTRAMA / World Bank) « Shell », x 1673, z -2218, à 31 m de ce point — nom lu « Shell »",
+    "aucune place libre pour une boutique : auvent et pompes seuls",
+    "certitude : overture+sotrama_osm"
+   ],
+   "fiabilite": {
+    "position": "faible : point Overture seul, décalée de 6.1 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": 1642.3,
+    "cz": -2234.7,
+    "axe_deg": 84.4,
+    "front_deg": 354.4,
+    "y_sol_moyen": 0,
+    "pente_m": 0,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": null,
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -3.3,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 47,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6.1
+  },
+  "st51": {
+   "id": "st51",
+   "nom_osm": "Station ORYX",
+   "marque_osm": "Oryx",
+   "modelise": true,
+   "niveau": 1,
+   "livree": "oryx",
+   "nom_affiche": "ORYX",
+   "raison": "Niveau 1 : « Station ORYX » relevée sur une fiche Google Maps (marque Oryx lue), couleurs de marque issues de data/stations_marques.json, nom « ORYX » en texte simple ; forme exacte du totem / de l'auvent à Bamako inconnue (générique).",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Station ORYX » (certaine (nom + coordonnées))",
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 4) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : google_releve_manuel"
+   ],
+   "fiabilite": {
+    "position": "faible : point Google (relevé manuel) seul, décalée de 2 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -2224.4,
+    "cz": 284.3,
+    "axe_deg": 46.9,
+    "front_deg": 136.9,
+    "y_sol_moyen": 0.02,
+    "pente_m": 0.3,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 3.2,
+      "L": 16.5,
+      "W": 8,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.1,
+     "L": 7.4,
+     "W": 5
+    },
+    "totem": {
+     "u": 10.5,
+     "v": 8
+    },
+    "dalle": {
+     "u0": -10.7,
+     "u1": 13.6,
+     "v0": -13.1,
+     "v1": 11.1
+    }
+   },
+   "retirer_batiments": [
+    [
+     -2237.94,
+     271.7,
+     -2223.38,
+     286.04
+    ],
+    [
+     -2230.58,
+     279.48,
+     -2214.28,
+     295.8
+    ],
+    [
+     -2222.28,
+     269.24,
+     -2207.94,
+     283.76
+    ],
+    [
+     -2211.88,
+     280.36,
+     -2199.98,
+     292.24
+    ]
+   ],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 5,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 2
+  },
+  "st52": {
+   "id": "st52",
+   "nom_osm": "OLA ENERGY ACI 2000",
+   "marque_osm": "Ola Energy",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "OLA ENERGY",
+   "raison": "Niveau 2 : marque Ola Energy (ex-Oilibya) lue sur une fiche Google Maps, mais aspect de la station inconnu : modèle neutre, seul le nom « OLA ENERGY » est écrit, aucune couleur ni logo de marque.",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « OLA ENERGY ACI 2000 » (certaine pour la position)",
+    "1 arbre(s) de la dalle dans l'emprise (le modèle les traverse)",
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 0) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : google_releve_manuel"
+   ],
+   "fiabilite": {
+    "position": "faible : point Google (relevé manuel) seul, décalée de 6.3 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -1832.1,
+    "cz": 529.4,
+    "axe_deg": 136,
+    "front_deg": 46,
+    "y_sol_moyen": 0.3,
+    "pente_m": 0.46,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.6,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -6.4,
+     "u1": 9.3,
+     "v0": -10.3,
+     "v1": 6.8
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 1,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 6.3
+  },
+  "st53": {
+   "id": "st53",
+   "nom_osm": "Station yaraoil II",
+   "marque_osm": "Yara Oil",
+   "modelise": true,
+   "niveau": 2,
+   "livree": "neutre",
+   "nom_affiche": "YARA OIL II",
+   "raison": "Niveau 2 : marque Yara Oil lue sur une fiche Google Maps (« Station yaraoil II »), aspect inconnu : modèle neutre, seul le nom « YARA OIL II » est écrit, aucune couleur ni logo de marque.",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Station yaraoil II » (certaine)",
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 0) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : google_releve_manuel"
+   ],
+   "fiabilite": {
+    "position": "faible : point Google (relevé manuel) seul",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": -2062.3,
+    "cz": 838.1,
+    "axe_deg": 137.3,
+    "front_deg": 227.3,
+    "y_sol_moyen": 0.44,
+    "pente_m": 0.02,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 3.2,
+      "L": 16.5,
+      "W": 8,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -8.1,
+     "L": 7.4,
+     "W": 5
+    },
+    "totem": {
+     "u": 10.5,
+     "v": 8
+    },
+    "dalle": {
+     "u0": -10.7,
+     "u1": 13.6,
+     "v0": -13.1,
+     "v1": 11.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 0,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 0
+  },
+  "st54": {
+   "id": "st54",
+   "nom_osm": "Station Niamina",
+   "marque_osm": null,
+   "modelise": true,
+   "niveau": 3,
+   "livree": "neutre",
+   "nom_affiche": "STATION NIAMINA",
+   "raison": "Niveau 3 : station non reconnue (le nom de la fiche ne donne pas d'enseigne), modèle neutre ; nom propre de la fiche « Station Niamina » écrit en texte simple.",
+   "remarques": [
+    "source : Google Maps, fiche publique, relevé manuel (nom et position seulement ; aucun avis, photo ni texte copié) — nom lu « Station Niamina » (certaine pour la position (le nom ne donne pas d'enseigne) ; à 10 m de la limite sud de la zone relevée)",
+    "1 arbre(s) de la dalle dans l'emprise (le modèle les traverse)",
+    "placement forcé (recherche élargie ±16 m, bâtiments génériques voisins retirés : 0) : le point de la fiche prouve la station, pas sa forme ni sa position exacte",
+    "certitude : google_releve_manuel"
+   ],
+   "fiabilite": {
+    "position": "faible : point Google (relevé manuel) seul, décalée de 8 m pour libérer la chaussée / les bâtiments",
+    "dimensions": "supposée",
+    "orientation": "supposée (parallèle à la route)"
+   },
+   "ilots": null,
+   "ilots_source": "supposé",
+   "sources_dimensions": "supposée (point seul, aucune emprise)",
+   "source_orientation": "supposée : parallèle à la route la plus proche",
+   "placement": {
+    "cx": 1812.5,
+    "cz": -362.2,
+    "axe_deg": 172.4,
+    "front_deg": 82.4,
+    "y_sol_moyen": 0.22,
+    "pente_m": 0.46,
+    "auvents": [
+     {
+      "u": 0,
+      "v": 1.7,
+      "L": 10.5,
+      "W": 5,
+      "rot": 0
+     }
+    ],
+    "boutique": {
+     "u": 0,
+     "v": -6.6,
+     "L": 5,
+     "W": 5
+    },
+    "totem": {
+     "u": 7.5,
+     "v": 5
+    },
+    "dalle": {
+     "u0": -7.7,
+     "u1": 10.6,
+     "v0": -11.6,
+     "v1": 8.1
+    }
+   },
+   "retirer_batiments": [],
+   "conflits_residuels": {
+    "asphalte": 0,
+    "voie": 0,
+    "pont": 0,
+    "fleuve": 0,
+    "bordure": 0,
+    "objet": 0,
+    "batiment": 0,
+    "arbre": 1,
+    "poteau": 0,
+    "struct_route": 0
+   },
+   "decalage_m": 8
+  },
+  "st55": {
+   "id": "st55",
+   "nom_osm": null,
+   "marque_osm": null,
+   "modelise": false,
+   "niveau": 0,
+   "livree": "neutre",
+   "nom_affiche": null,
+   "raison": "Niveau 3 : fiche Google « Station d'essence » sans enseigne ni nom propre : modèle neutre sans aucun texte. Position issue d'une seule fiche : posée seulement si un emplacement libre plausible existe à moins d'une dizaine de mètres.",
+   "remarques": [],
+   "raison_non_modelise": "Aucun emplacement libre trouvé (hors chaussée / pont / bâtiment intact) dans un rayon de 14 m autour du point : coût 518 ; conflits {\"asphalte\":0,\"voie\":0,\"pont\":0,\"fleuve\":0,\"bordure\":0,\"objet\":30,\"batiment\":1,\"arbre\":0,\"poteau\":0,\"struct_route\":0,\"_b\":[[-373.7,-1430.9,26,31.7,16]]}.",
+   "fiabilite": null
+  },
+  "st56": {
+   "id": "st56",
+   "nom_osm": "TotalEnergies MALI",
+   "marque_osm": "TotalEnergies",
+   "modelise": false,
+   "niveau": 0,
+   "raison_non_modelise": "Fiche Google « TotalEnergies MALI » : le nom ne dit pas « station » ; OSM place à 44 m « Total Mali - Direction Générale » (office=company, vérifié 2026-03) ; dans les données du jeu aucun auvent ni grande emprise de station à cet endroit (seuls des bâtiments génériques, dont un de 13 x 11 m et 10 m de haut à la place du siège). Conclusion : bureau, pas une station : non posée.",
+   "fiabilite": null
+  }
+ }
+}

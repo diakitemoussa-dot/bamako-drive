@@ -25,6 +25,10 @@ const chmMax = (x, z, r) => { let m = 0; for (let a = -r; a <= r; a += 1) for (l
 // ---------- 0) entrées ----------
 const tiles = new Map(); for (const m of man.tiles) { const t = readTile(m.ix, m.iz); if (t) tiles.set(m.ix + ',' + m.iz, t); }
 const legacy = []; for (const m of man.tiles) { const t = readTile(m.ix, m.iz, SRC); if (!t || !t.trees) continue; for (let k = 0; k < (t.head.nt || 0); k++) legacy.push({ x: t.trees[k*6] + t.ox, y: t.trees[k*6 + 1], z: t.trees[k*6 + 2] + t.oz, th: t.trees[k*6 + 3], ch: t.trees[k*6 + 4], R: t.trees[k*6 + 5], ix: m.ix, iz: m.iz }); }
+// maj 2512b (relief) : la copie figée garde les hauteurs d'avant le relief -> chaque arbre hérité reprend la hauteur de l'arbre du NOUVEL export Blender au même endroit (section trees des dalles), sinon le sol
+{ const cur = new Map(), kq = (x, z) => Math.round(x*10) + ',' + Math.round(z*10); for (const t of tiles.values()) for (let k = 0; k < (t.head.nt || 0); k++) cur.set(kq(t.trees[k*6] + t.ox, t.trees[k*6 + 2] + t.oz), t.trees[k*6 + 1]);
+  let same = 0, sol = 0; for (const L of legacy) { const y = cur.get(kq(L.x, L.z)); if (y !== undefined) { L.y = y; same++; } else { const g = ground(L.x, L.z), yy = terrainY(L.x, L.z) ?? g; if (yy !== null) { L.y = yy; sol++; } } }
+  console.log('hauteurs des arbres hérités : reprises du nouvel export', same, '| posées au sol', sol); }
 const cols = new Map(); for (const t of tiles.values()) for (let k = 0; k < (t.head.nc || 0); k++) { const x = t.cols[k*5] + t.ox, z = t.cols[k*5 + 1] + t.oz, kk = Math.floor(x/4)*100000 + Math.floor(z/4); (cols.get(kk) || cols.set(kk, []).get(kk)).push([x, z]); }
 const noCol = (x, z, d) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b] of cols.get((Math.floor(x/4) + i)*100000 + Math.floor(z/4) + j) || []) if (Math.hypot(a - x, b - z) < d) return false; return true; };
 const O = loadOsmArbres(); const crowns = detectCrowns({ hmin: 2.5 });

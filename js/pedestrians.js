@@ -3,6 +3,7 @@
 // vendeuses avec table et parasol, traversées aux passages, esquive de la voiture du joueur et du klaxon,
 // chute quand on est renversé puis on se relève et on retourne à son chemin. Installé sur Traffic.prototype.
 import * as THREE from 'three';
+const PASSAGE_PAUSE = [16, 26], PASSAGE_VAGUE = 4, PIETONS_PAR_PASSAGE = 8;   // circulation fluide : après une vague de piétons, un passage piéton sans feu reste fermé aux piétons 16 à 26 s (les voitures repartent) ; les piétons qui arrivent dans les 4 s après le début de la vague traversent avec elle
 import { BONE, BONE_COUNT, BIND, LIMB, SIDES, buildPersonGeometry } from './ped_body.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildJakarta, buildJakartaFar } from './moto_jakarta.js';
@@ -243,7 +244,7 @@ function ragStep(R, dt, world) {
       p[a] += dx*d; p[a + 1] += dy*d; p[a + 2] += dz*d; p[b] -= dx*d; p[b + 1] -= dy*d; p[b + 2] -= dz*d; }
     for (let i = 0; i < RAG_N; i++) { const j = i*3, r = i === 3 ? 0.11 : i <= 2 ? 0.12 : 0.05, gy = world.ground(p[j], p[j + 2], p[j + 1]) ?? p[j + 1] - 1;
       if (p[j + 1] < gy + r) { p[j + 1] = gy + r; o[j + 1] = p[j + 1] + (p[j + 1] - o[j + 1])*0.15; o[j] = p[j] - (p[j] - o[j])*0.82; o[j + 2] = p[j + 2] - (p[j + 2] - o[j + 2])*0.82; }   // rebond faible, frottement au sol
-      if (world.solid(p[j], p[j + 2])) { p[j] = o[j]; p[j + 2] = o[j + 2]; } }   // pas à travers les murs
+      if (world.solidM(p[j], p[j + 2])) { p[j] = o[j]; p[j + 2] = o[j + 2]; } }   // pas à travers les murs
   }
   R.sleep = moving/n < 0.004 ? R.sleep + dt : 0;
 }
@@ -548,7 +549,7 @@ export function installPeds(T) {
   const MED_D = [[1, 0], [0.707, 0.707], [0, 1], [-0.707, 0.707]], MED_R = [1.5, 3, 5, 7.5, 10, 13];
   P._median = function (x, z) { if (!this.rmask) return false;
     for (const [dx, dz] of MED_D) { let a = false, b = false; for (const r of MED_R) { if (!a && this.onAsphalt(x + dx*r, z + dz*r)) a = true; if (!b && this.onAsphalt(x - dx*r, z - dz*r)) b = true; if (a && b) return true; } } return false; };
-  P._pedFree = function (x, z) { return !this.world.elevated(x, z) && !this._quiet(x, z) && !this._median(x, z) && !this.world.solid(x, z) && !(this.rmask && this.onAsphalt(x, z)); };
+  P._pedFree = function (x, z) { return !this.world.elevated(x, z) && !this._quiet(x, z) && !this._median(x, z) && !this.world.solidM(x, z) && !(this.rmask && this.onAsphalt(x, z)); };
   /** vendeuse debout derrière sa table, sous un parasol, face à la route ; table, vendeuse et poteau hors du goudron */
   /** rangées de motos garées de biais au bord du trottoir dans le quartier de la Grande Mosquée (calculées une fois, quand la chaussée est connue) */
   P._buildMotos = function () {
@@ -561,7 +562,7 @@ export function installPeds(T) {
           for (let t = 0; t < L; t += 0.9, s0 += 0.9) { tt = t; if (s0 < 12 || s0 > e.len - 12) { run = 0; continue; }
             if (run <= 0) { if (R() < 0.022 && this._hot(qx0(), qz0()) > 2) run = 3 + ((R()*6) | 0); else continue; } run--;
             const qx = ax + tx*t, qz = az + tz*t, ex = this._asphaltExit(qx, qz, nx, nz); if (ex < 0 || ex > 12) { run = 0; continue; }
-            const x = qx + nx*(ex + MOTO_BACK), z = qz + nz*(ex + MOTO_BACK); if (this.world.solid(x, z) || this.world.solid(x + nx*1.3, z + nz*1.3) || this.onAsphalt(x - nx*0.85, z - nz*0.85)) continue;
+            const x = qx + nx*(ex + MOTO_BACK), z = qz + nz*(ex + MOTO_BACK); if (this.world.solidM(x, z) || this.world.solidM(x + nx*1.3, z + nz*1.3) || this.onAsphalt(x - nx*0.85, z - nz*0.85)) continue;
             // roue avant vers la rue, de biais (0,55 rad vers le sens de la route)
             const m = { x, z, yaw: Math.atan2(-nz*Math.cos(0.55) + tz*Math.sin(0.55), -nx*Math.cos(0.55) + tx*Math.sin(0.55)), ax: nx, az: nz, col: MOTO_COL[(R()*MOTO_COL.length) | 0], rim: RIM_COL[(R()*RIM_COL.length) | 0], y: null }; if (near(x, z, m.yaw)) continue;
             out.push(m); const k = key(x, z); let a = hash.get(k); if (!a) hash.set(k, a = []); a.push(m); if (out.length >= 1500) break; } } } }
@@ -604,7 +605,8 @@ export function installPeds(T) {
   P._pedCross = function (pd, cx, cz, R) {
     const pl = this.focus, amin = this._spawnMin || 0, amax = this._spawnMax || 1e9, far = (x) => { if (!pl) return true; const d2 = (x.x - pl.x)**2 + (x.z - pl.z)**2; return d2 <= amax*amax && (d2 >= amin*amin || (d2 > 22*22 && !this._inView(x.x, x.z))); };
     const xs = this.xwalks.filter(x => (x.x - cx)**2 + (x.z - cz)**2 < R*R && !this._quiet(x.x, x.z) && !(x.ext && x.ext.bad) && far(x)); if (!xs.length) { this._pedWalk(pd, cx, cz, 0, R); return; }
-    const xw = pick(xs); let k = 0; for (const o of this.peds) if (o !== pd && o.xw === xw && (o.mode === 'wait' || o.mode === 'cross')) k++;
+    const tally = new Map(); for (const o of this.peds) if (o !== pd && o.xw && (o.mode === 'wait' || o.mode === 'cross')) tally.set(o.xw, (tally.get(o.xw) || 0) + 1); const xs2 = xs.filter(x => (tally.get(x) || 0) < PIETONS_PAR_PASSAGE); if (!xs2.length) { this._pedWalk(pd, cx, cz, 0, R); return; }   // au plus 8 piétons par passage : sinon tous ceux du quartier s'entassent sur le même zèbre et la circulation y reste arrêtée
+    const xw = pick(xs2); let k = 0; for (const o of this.peds) if (o !== pd && o.xw === xw && (o.mode === 'wait' || o.mode === 'cross')) k++;
     // chacun sa place au bord du passage : 4 de front le long du passage, puis une rangée derrière (sinon tous attendent sur le même point)
     Object.assign(pd, { mode: 'wait', xw, side: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 12), ox: 0, oz: 0, tox: 0, toz: 0, run: 0, xo: ((k % 4) - 1.5)*0.8 + rnd(-0.12, 0.12), xd: Math.floor(k/4)*0.75 % 2.25 });
   };
@@ -617,7 +619,7 @@ export function installPeds(T) {
   P._pedPlaza = function (pd, L) {
     const pl = this.focus, amin = this._spawnMin || 0;
     for (let tr = 0; tr < 16; tr++) { const a = Math.random()*6.283, r = 16 + Math.random()*55, x = L.x + Math.cos(a)*r, z = L.z + Math.sin(a)*r;
-      if (this.world.solid(x, z) || this.onAsphalt(x, z) || this.world.ground(x, z, null) === null) continue;
+      if (this.world.solidM(x, z) || this.onAsphalt(x, z) || this.world.ground(x, z, null) === null) continue;
       if (pl && amin > 0) { const d = Math.hypot(x - pl.x, z - pl.z); if (d < 22 || (d < amin && this._inView(x, z))) continue; }
       Object.assign(pd, { mode: 'plaza', place: L, bx: x, bz: z, tgt: null, pause: Math.random()*3, ox: 0, oz: 0, tox: 0, toz: 0, head: Math.random()*6.283 }); return true; }
     return false;
@@ -682,16 +684,16 @@ export function installPeds(T) {
       pd.bx = nbx; pd.bz = nbz; pd.head = pd.dirn > 0 ? q.ang : q.ang + Math.PI; return pd.pause <= 0; }
     if (pd.mode === 'wait' || pd.mode === 'cross') { const xw = pd.xw, ex = this._xwExt(xw);
       if (pd.mode === 'wait') { pd.wait -= dt; pd.head = Math.atan2(-xw.Rn[1]*pd.side, -xw.Rn[0]*pd.side); const l0 = pd.side*(ex[pd.side] + (pd.xd || 0)), xo = pd.xo || 0; pd.bx = xw.x + xw.Rn[0]*l0 + xw.T[0]*xo; pd.bz = xw.z + xw.Rn[1]*l0 + xw.T[1]*xo;
-        if (pd.wait <= 0 && (xw.node === null ? this.zebraClear(xw) : this.sigState(xw.node, xw.phase) === 'R' && this.sigState(xw.node, xw.phase, 7.5) === 'R')) { pd.mode = 'cross'; pd.prog = 0; pd.run = 0; } return false; }
+        if (pd.wait <= 0 && (xw.node === null ? this.zebraClear(xw) : this.sigState(xw.node, xw.phase) === 'R' && this.sigState(xw.node, xw.phase, 7.5) === 'R') && (this.t >= (xw.closed || 0) || (xw.act > 0 && this.t - xw.t0 < PASSAGE_VAGUE))) { pd.mode = 'cross'; pd.prog = 0; pd.run = 0; if (!(xw.act > 0) || this.t - xw.t0 > 40) { xw.t0 = this.t; xw.act = 0; } xw.act++; } return false; }   // passage (avec ou sans feu) : une « vague » de piétons traverse ensemble, puis le passage reste fermé aux piétons PASSAGE_PAUSE s (les voitures, y compris celles qui tournent, repartent)
       const xd = pd.xd || 0, l0 = pd.side*(ex[pd.side] + xd), l1 = -pd.side*(ex[-pd.side] + xd), len = Math.abs(l1 - l0); pd.prog += pd.speed*(pd.run > 0 ? 2.3 : 1)*dt; const k = Math.min(pd.prog/len, 1), lat = l0 + (l1 - l0)*k;
-      const xo = pd.xo || 0; pd.bx = xw.x + xw.Rn[0]*lat + xw.T[0]*xo; pd.bz = xw.z + xw.Rn[1]*lat + xw.T[1]*xo; pd.head = Math.atan2(-xw.Rn[1]*pd.side, -xw.Rn[0]*pd.side); if (k >= 1) { pd.mode = 'wait'; pd.side = -pd.side; pd.wait = rnd(6, 22); } return true; }
+      const xo = pd.xo || 0; pd.bx = xw.x + xw.Rn[0]*lat + xw.T[0]*xo; pd.bz = xw.z + xw.Rn[1]*lat + xw.T[1]*xo; pd.head = Math.atan2(-xw.Rn[1]*pd.side, -xw.Rn[0]*pd.side); if (k >= 1) { pd.mode = 'wait'; pd.side = -pd.side; pd.wait = rnd(6, 22); if (xw.act > 0 && --xw.act <= 0) xw.closed = this.t + rnd(PASSAGE_PAUSE[0], PASSAGE_PAUSE[1]); } return true; }
     if (pd.mode === 'chat') { const G = pd.grp; if (G) pd.head = Math.atan2(G.cz - pd.bz, G.cx - pd.bx); return false; }
     if (pd.mode === 'plaza') {                                                       // promeneur : va vers un point, s'arrête, repart
       if (pd.pause > 0) { pd.pause -= dt; return false; }
       if (!pd.tgt) { for (let tr = 0; tr < 8; tr++) { const a = Math.random()*6.283, r = 3 + Math.random()*14, x = pd.bx + Math.cos(a)*r, z = pd.bz + Math.sin(a)*r;
-          if (Math.hypot(x - pd.place.x, z - pd.place.z) > 80 || this.world.solid(x, z) || this.onAsphalt(x, z)) continue; pd.tgt = [x, z]; break; } if (!pd.tgt) { pd.pause = 1; return false; } }
+          if (Math.hypot(x - pd.place.x, z - pd.place.z) > 80 || this.world.solidM(x, z) || this.onAsphalt(x, z)) continue; pd.tgt = [x, z]; break; } if (!pd.tgt) { pd.pause = 1; return false; } }
       const dx = pd.tgt[0] - pd.bx, dz = pd.tgt[1] - pd.bz, d = Math.hypot(dx, dz); if (d < 0.3) { pd.tgt = null; pd.pause = 1 + Math.random()*5; pd.lookT = 1.5; pd.look = Math.atan2(pd.place.z - pd.bz, pd.place.x - pd.bx); return false; }   // regarde le monument
-      const st = Math.min(d, pd.speed*0.85*dt), nx = pd.bx + dx/d*st, nz = pd.bz + dz/d*st; if (this.world.solid(nx, nz) || this.onAsphalt(nx, nz)) { pd.tgt = null; return false; }
+      const st = Math.min(d, pd.speed*0.85*dt), nx = pd.bx + dx/d*st, nz = pd.bz + dz/d*st; if (this.world.solidM(nx, nz) || this.onAsphalt(nx, nz)) { pd.tgt = null; return false; }
       pd.bx = nx; pd.bz = nz; pd.head = Math.atan2(dz, dx); return true; }
     return false;   // vend : position fixe
   };
@@ -728,7 +730,7 @@ export function installPeds(T) {
       if (horn && d2 < 22*22) { pd.lookT = 1.4; pd.look = Math.atan2(-ez, -ex); if (pd.mode !== 'cross' && Math.random() < 0.35) pd.gestT = 1.2; }
       if (fast && d2 < 900) { const fw = ex*pc + ez*ps, lt = -ex*ps + ez*pc, reach = (pl.len || 4)*0.5 + 2 + pl.speed*1.1;
         if (fw > -(pl.len || 4)*0.5 && fw < reach && Math.abs(lt) < half + 1.3) { let sd = lt >= 0 ? 1 : -1; const need = half + 1.5 - Math.abs(lt);
-          let tx = pd.ox - ps*sd*need, tz = pd.oz + pc*sd*need; if (this.world.solid(pd.bx + tx, pd.bz + tz)) { sd = -sd; const n2 = half + 1.5 + Math.abs(lt); tx = pd.ox - ps*sd*n2; tz = pd.oz + pc*sd*n2; }
+          let tx = pd.ox - ps*sd*need, tz = pd.oz + pc*sd*need; if (this.world.solidM(pd.bx + tx, pd.bz + tz)) { sd = -sd; const n2 = half + 1.5 + Math.abs(lt); tx = pd.ox - ps*sd*n2; tz = pd.oz + pc*sd*n2; }
           const m = Math.hypot(tx, tz); if (m > 4) { tx *= 4/m; tz *= 4/m; } pd.tox = tx; pd.toz = tz; pd.avT = 1.6;
           if (pl.speed > 9 || pl.hornT > 0) { if (pd.run <= 0 && pd.fy === 0) pd.jump = 0.25; pd.run = 1.2; } if (pd.mode === 'cross') pd.run = 1.5;
           if (pd.lookT <= 0) { pd.lookT = 0.8; pd.look = Math.atan2(-ez, -ex); } } }
@@ -738,7 +740,7 @@ export function installPeds(T) {
       // l'écart vers sa cible (esquive), puis retour progressif sur son chemin
       if (pd.avT > 0) pd.avT -= dt; else { pd.tox = 0; pd.toz = 0; }
       const dx = pd.tox - pd.ox, dz = pd.toz - pd.oz, dd = Math.hypot(dx, dz), vmax = (pd.run > 0 ? 4.5 : 1.4)*(pd.kind === 'child' ? 1.1 : 1);
-      if (dd > 0.02) { const st = Math.min(dd, vmax*dt), nx = pd.ox + dx/dd*st, nz = pd.oz + dz/dd*st; if (!(this.world.solid(pd.bx + nx, pd.bz + nz) || (pd.mode === 'walk' && this.rmask && this.onAsphalt(pd.bx + nx, pd.bz + nz) && !this.onAsphalt(pd.x, pd.z))) || pd.avT <= 0) { pd.ox = nx; pd.oz = nz; if (dd > 0.25) { moving = true; if (pd.avT <= 0 && dd > 0.6) pd.head = Math.atan2(dz, dx); } } }
+      if (dd > 0.02) { const st = Math.min(dd, vmax*dt), nx = pd.ox + dx/dd*st, nz = pd.oz + dz/dd*st; if (!(this.world.solidM(pd.bx + nx, pd.bz + nz) || (pd.mode === 'walk' && this.rmask && this.onAsphalt(pd.bx + nx, pd.bz + nz) && !this.onAsphalt(pd.x, pd.z))) || pd.avT <= 0) { pd.ox = nx; pd.oz = nz; if (dd > 0.25) { moving = true; if (pd.avT <= 0 && dd > 0.6) pd.head = Math.atan2(dz, dx); } } }
       pd.x = pd.bx + pd.ox; pd.z = pd.bz + pd.oz;
       if (pd.run > 0) pd.run -= dt; if (pd.lookT > 0) pd.lookT -= dt; if (pd.gestT > 0) pd.gestT -= dt;
       if (pd.jump > 0) { pd.jump -= dt; pd.fy = Math.max(0, Math.sin((0.25 - pd.jump)/0.25*Math.PI)*0.25); } else pd.fy = 0;

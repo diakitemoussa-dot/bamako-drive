@@ -2,7 +2,51 @@ import bpy, numpy as np, time
 TILE = 250.0; TX0 = -2400.0; TZ0 = -2800.0; NX = 20; NZ = 22
 GH = 2.5; HX = NX*100 + 1; HZ = NZ*100 + 1          # height grid (2.5 m)
 GS = 2.0; SX = NX*125; SZ = NZ*125                   # solid grid (2 m)
+# ---- filtre des objets cachés (inspection 2026-12-24) : même règle que export_a_meshes.py
+HIDDEN_COLS = {"Echangeurs_anciens", "Ponts_Niger_anciens", "Inspection_retires"}
+NEW_STRUCT_COLS = {"Echangeurs_refaits", "Ponts_Niger"}
+def hidden_collections():
+    out = set(HIDDEN_COLS)
+    def walk(lc, up):
+        h = up or lc.exclude or lc.hide_viewport or lc.collection.hide_viewport
+        if h: out.add(lc.collection.name)
+        for ch in lc.children: walk(ch, h)
+    walk(bpy.context.view_layer.layer_collection, False)
+    return out
+HIDDEN = hidden_collections()
+def is_hidden_or_backup(o):
+    cs = o.users_collection
+    if any(c.name in HIDDEN_COLS for c in cs) or (cs and all(c.name in HIDDEN for c in cs)): return True
+    n = o.name; dn = o.data.name if o.data is not None else ""
+    return "_avant_" in n or "_avant_" in dn or "_ancien" in n or n.startswith("Ancien_") or "_v1_barreaux" in n or "_v2_coupures" in n
+def is_new_struct(o): return any(c.name in NEW_STRUCT_COLS for c in o.users_collection)
+def new_objs(*suffixes): return sorted(o.name for o in bpy.data.objects if o.type == 'MESH' and o.name.endswith(suffixes) and is_new_struct(o)
+                                       and not o.hide_viewport and not o.hide_get() and not is_hidden_or_backup(o))
+# échangeurs refaits / ponts du Niger : tabliers, talus, culées, remblais = surfaces roulables comme Ponts / Echangeurs ; piles, garde-corps, lampadaires = pas des murs
+PASSERELLE = ("Passerelle_",)   # passerelles piétonnes (maj 2026-12-24) : JAMAIS sol roulable (les voitures de la route du dessous ne doivent pas monter dessus)
+NEW_DECK = [n for n in new_objs("_Tablier", "_Talus_Murs", "_Culees", "_Remblais") if not n.startswith(PASSERELLE)]
+# objets neufs des ponts du Niger dont la chaussée (Bamako_Route_Marquee / Bamako_Asphalte) ne finit pas par _Tablier : Pont_Fahd_Tablier_Photo, _Raccord_*, _Bretelle_*
+# (sans eux, la grille h1 du pont Fahd prenait le dessus du caisson Pont_Fahd_Tablier, 30 cm sous le goudron)
+DECK_ROAD_MATS = {"Bamako_Route_Marquee", "Bamako_Asphalte"}
+NEW_DECK += [o.name for o in bpy.data.objects if o.type == 'MESH' and is_new_struct(o) and o.name not in NEW_DECK and not o.name.startswith(PASSERELLE)
+             and not o.hide_viewport and not o.hide_get() and not is_hidden_or_backup(o) and any(m and m.name in DECK_ROAD_MATS for m in o.data.materials)]
+# maj 2512b : descente sud du pont des Martyrs (avenue) : accotements / talus de terre (Bords) et terre-plein = sol roulable comme les _Remblais (faces de bordure exclues par DECK_SKIP_MATS)
+NEW_DECK += [n for n in ("Pont_Martyrs_Avenue_Sud_Bords", "Pont_Martyrs_Avenue_Sud_TerrePlein") if n in bpy.data.objects and n not in NEW_DECK and not is_hidden_or_backup(bpy.data.objects[n])]
+DECK_SKIP_MATS = ("GardeCorps_", "Bamako_Bordure_RB", "PontNiger_", "NIGHT_")   # dans les objets neufs : garde-corps, bordures, lampadaires ne font pas partie du sol roulable
+NEW_NOTSOLID = set(NEW_DECK) | set(n for n in new_objs("_Piles", "_GardeCorps", "_Lampadaires") if not n.startswith(PASSERELLE)) | set(new_objs("Passerelle_Republique_Tablier", "Passerelle_Republique_GardeCorps"))   # garde-corps : cercles de export_b ; passerelle : tablier et garde-corps = décor, piles et escaliers = obstacles
+# tous les autres objets neufs (Pont_Fahd_Trottoir_Central, Pont_Fahd_Lampadaires_Photo / _Raccord_Nord…) : pas de mur dans la grille solid (bordures -> kerbmask, mâts -> cercles export_b)
+NEW_NOTSOLID |= set(o.name for o in bpy.data.objects if o.type == 'MESH' and is_new_struct(o) and not o.name.startswith(PASSERELLE))
+print("NEW_DECK:", NEW_DECK); print("passerelle solide :", sorted(o.name for o in bpy.data.objects if o.name.startswith(PASSERELLE) and o.name not in NEW_NOTSOLID))
 def tris_of(o, up=True):
+    if is_new_struct(o) and o.name in NEW_DECK and any(m and m.name.startswith(DECK_SKIP_MATS) for m in o.data.materials):
+        me = o.data; me.calc_loop_triangles(); nt = len(me.loop_triangles); mi = np.empty(nt, np.int32); me.loop_triangles.foreach_get("material_index", mi)
+        bad = np.array([bool(m and m.name.startswith(DECK_SKIP_MATS)) for m in me.materials] or [False]); keep = ~bad[mi] if nt else np.zeros(0, bool)
+        T = _tris_all(o, up=False)[keep]
+        if up and len(T):
+            e1 = T[:, 1] - T[:, 0]; e2 = T[:, 2] - T[:, 0]; ny = e1[:, 2]*e2[:, 0] - e1[:, 0]*e2[:, 2]; T = T[ny > 1e-6]
+        return T
+    return _tris_all(o, up)
+def _tris_all(o, up=True):
     me = o.data; me.calc_loop_triangles(); nt = len(me.loop_triangles)
     if nt == 0: return np.zeros((0, 3, 3), np.float32)
     tv = np.empty(nt*3, np.int32); me.loop_triangles.foreach_get("vertices", tv); tv = tv.reshape(-1, 3)
@@ -45,7 +89,7 @@ def f_deck(ix, iz, y):
     if low.any(): h0[ix[low], iz[low]] = np.maximum(h0[ix[low], iz[low]], y[low])
     hi = y > terr[ix, iz] + 0.6                      # ramps are in BOTH layers so the car never loses its deck on the way up
     if hi.any(): h1[ix[hi], iz[hi]] = np.maximum(h1[ix[hi], iz[hi]], y[hi])
-for nm in ("Routes", "Terre_pleins", "Ponts", "Ponts_Rampes", "Ronds_Points", "Echangeurs"):
+for nm in ["Routes", "Terre_pleins", "Ponts", "Ponts_Rampes", "Ronds_Points", "Echangeurs"] + NEW_DECK:
     o = bpy.data.objects.get(nm)
     if o:
         T = tris_of(o)
@@ -60,13 +104,19 @@ def f_solid(ix, iz, y):
     m = y - terr_at(ix, iz) > 2.2
     if m.any(): solid[ix[m], iz[m]] = True
 NOTSOLID = {"Icosphere", "Ponts_Marquages", "Terrain", "Routes", "Marquages", "Bordures_RB", "Terre_pleins", "Terre_pleins.001", "Bordures_Milieu", "Parcs", "Ponts", "Ponts_Rampes", "Echangeurs", "Ronds_Points", "Lampadaires", "Ponts_Equipements", "Feux_Structure", "Passages_Pietons", "Panneaux",
-            "Fleuve_Niger", "Fleuve_Berges", "Cite_Jardins", "Memorial_Jardins", "Cite_Cloture_Trait", "Batiments_Remplissage_dummy"}
+            "Fleuve_Niger", "Fleuve_Berges", "Cite_Jardins", "Memorial_Jardins", "Cite_Cloture_Trait", "Batiments_Remplissage_dummy", "Bande_Pietonne", "Bornes_RB_ligne"} | NEW_NOTSOLID   # maj bornes : bande piétonne en goudron + talus = jamais un mur
+# maj 2512b : clôtures neuves (Hôtel de l'Amitié, Mémorial Modibo Keïta) et poteaux de la passerelle de l'avenue sud des Martyrs : obstacles sur toute leur emprise
+# (même méthode que Cite_Cloture_Trait, plus bas), SAUF les faces des portails (matériau Clot_Portail) qui laissent passer
+OBST_FACES = {"Cloture_HotelAmitie": ("Clot_Muret", "Clot_Pilier", "Clot_Grille"), "Cloture_MemorialModiboKeita": ("Clot_Muret", "Clot_Pilier", "Clot_Grille"),
+              "Pont_Martyrs_Avenue_Sud_Passerelle": ("Bamako_Poteau",)}
+NOTSOLID |= set(OBST_FACES)
 nb = 0
 for o in bpy.data.objects:
     if o.type != 'MESH' or o.hide_viewport or not len(o.data.polygons): continue
     n = o.name
-    if n in NOTSOLID or n.startswith(("V0", "P0", "TL_", "Terrain_envelope", "Arbres_", "Foret_", "CICB_Arbres", "Memorial_Palmiers")) or n.endswith(("_ax", "_leg")): continue
+    if n in NOTSOLID or n.startswith(("V0", "P0", "TL_", "Terrain_envelope", "Arbres_", "Foret_", "CICB_Arbres", "Memorial_Palmiers", "Clo_", "Dir_")) or n.endswith(("_ax", "_leg")): continue   # maj 2712 : murs Clo_* (collection Clotures) jamais dans la grille 2 m ; leur collision = objmask (0,5 m)
     if any(c.name == "Trafic_Anime" for c in o.users_collection): continue
+    if o.hide_get() or is_hidden_or_backup(o): continue
     raster(tris_of(o), TX0, TZ0, GS, SX, SZ, f_solid); nb += 1
 riv = bpy.data.objects["Fleuve_Niger"]
 water = np.zeros((SX, SZ), bool); roadlow = np.zeros((SX, SZ), bool)
@@ -75,7 +125,7 @@ raster(tris_of(riv), TX0, TZ0, GS, SX, SZ, f_water)
 def f_roadlow(ix, iz, y):
     m = y <= terr_at(ix, iz) + 3.6
     if m.any(): roadlow[ix[m], iz[m]] = True
-for nm in ("Routes", "Ponts", "Ponts_Rampes", "Echangeurs"):
+for nm in ["Routes", "Ponts", "Ponts_Rampes", "Echangeurs"] + NEW_DECK:
     o = bpy.data.objects.get(nm)
     if o: raster(tris_of(o), TX0, TZ0, GS, SX, SZ, f_roadlow)
 rl = roadlow.copy()
@@ -91,6 +141,20 @@ if fence:
                 p = t[0] + a*(t[1] - t[0]) + b*(t[2] - t[0]); ix = int((p[0] - TX0)/GS); iz = int((-p[1] - TZ0)/GS)
                 if 0 <= ix < SX and 0 <= iz < SZ and not roadlow[ix, iz]: solid[ix, iz] = True; nf += 1
     print("fence solid samples:", nf)
+for on_, mats_ in OBST_FACES.items():
+    o_ = bpy.data.objects.get(on_)
+    if o_ is None or o_.hide_viewport or o_.hide_get() or is_hidden_or_backup(o_): continue
+    me = o_.data; me.calc_loop_triangles(); nt_ = len(me.loop_triangles)
+    co = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); M_ = np.array(o_.matrix_world); co = co @ M_[:3, :3].T + M_[:3, 3]
+    tv = np.empty(nt_*3, np.int32); me.loop_triangles.foreach_get("vertices", tv); tv = tv.reshape(-1, 3); mi_ = np.empty(nt_, np.int32); me.loop_triangles.foreach_get("material_index", mi_)
+    okm = np.array([bool(m and m.name in mats_) for m in me.materials] or [False]); nf = 0
+    for t in co[tv[okm[mi_]]]:
+        L_ = max(np.linalg.norm(t[1] - t[0]), np.linalg.norm(t[2] - t[0]), 1.0); k_ = int(min(40, np.ceil(L_/0.7)))
+        for a in np.linspace(0, 1, k_ + 1):
+            for b in np.linspace(0, 1 - a, max(2, int(k_*(1 - a)) + 1)):
+                p = t[0] + a*(t[1] - t[0]) + b*(t[2] - t[0]); ix = int((p[0] - TX0)/GS); iz = int((-p[1] - TZ0)/GS)
+                if 0 <= ix < SX and 0 <= iz < SZ and not roadlow[ix, iz]: solid[ix, iz] = True; nf += 1
+    print("obstacle", on_, "cases:", nf)
 # couloir libre le long des voies au sol (réseau du jeu) : jamais de mur invisible à moins de 1 m de l'axe d'une voie
 import json, gzip, struct
 try:

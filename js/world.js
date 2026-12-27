@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { gunzipSync } from 'fflate';
 import { TreeField } from './trees.js';
 import { dims, trunkRadius, legacySpecies, NONE } from './tree_species.js';
+import { Murs, murHit } from './murs.js';   // murs de clôture de 1,8 m (js/murs.js)
 
 const HASH = 'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }';
 // eau : bruit de valeur + somme de vagues directionnelles (gradient analytique) -> normale perturbee, reflet du ciel (Fresnel), eclat du soleil, turbidite du Niger
@@ -60,19 +61,24 @@ vec2 crackFam(float u, float v, float fw, float sp, float seed, float sealedShar
 }
 // goudron : grain des cailloux, marbrures, zones usées, rapiéçages bordés de joint, fissures, taches d'huile, nids-de-poule, plaques d'égout,
 // et (Bamako) latérite poussée contre la bordure
-// traits blancs des chaussées (shader) : d = écart latéral (m), s = abscisse le long de la route (m, modulo 9), code = style (0 = aucun) ; mêmes formules que le matériau Blender Bamako_Asphalte
-float lnP(float x, float h, float f){ return clamp((h + f - x) / (2.0 * f), 0.0, 1.0); }
-float roadLines(float d, float s, float code){
-  float cm = code - 1.0, mode = cm >= 40.0 ? 2.0 : 1.0, w = 2.8 + 0.1 * (cm - (mode - 1.0) * 40.0);
-  float fd = max(fwidth(d), 0.012), fs = max(fwidth(s), 0.03), ad = abs(d);
-  float dashS = lnP(abs(mod(s, 9.0) - 1.5), 1.5, fs);
-  float edge = lnP(abs(ad - (w - 0.35)), 0.075, fd);
-  float wide = step(4.5, w);
-  float centre = mode < 1.5 ? lnP(abs(ad - wide * 0.14), 0.075, fd) * max(wide, dashS) : 0.0;
-  float pitch = mode < 1.5 ? w / max(1.0, floor(w / 3.3 + 0.5)) : 2.0 * w / max(2.0, floor(2.0 * w / 3.3 + 0.5));
-  float t = mode < 1.5 ? ad : d + w, k = floor(t / pitch + 0.5), lim = mode < 1.5 ? w : 2.0 * w;
-  float div = (k >= 1.0 && k * pitch < lim - 0.5) ? lnP(abs(t - k * pitch), 0.075, fd) * dashS : 0.0;
-  return clamp(edge + centre + div, 0.0, 1.0);
+// traits blancs des chaussées (shader, maj 2026-12-26) : mêmes formules que le matériau Blender Bamako_Asphalte (tools/maj/traits/bl_shader.py, règles IISR) ;
+// R = (d cm, w cm, s 2 cm, pas de voie cm) et F = (mode 1 double sens / 2 sens unique / 0 aucun, bord G, bord D, style) par sommet (sections rl/rf des dalles, tools/export_d_write.py)
+// bords : 0 rien (bordure) / 1 T2 3 m sur 6,5 m / 2 continu ; style : 0 T1 3 m trait / 10 m vide, 1 annonce T3 3 m / 1,33 m, 2 continu
+float rlBand(float x, float h, float f){ return clamp((h - abs(x)) / f, 0.0, 1.0); }
+float rlDash(float s, float P, float fs){ return clamp((1.5 - abs(mod(s, P) - 1.5)) / fs + 0.5, 0.0, 1.0); }
+float roadLines(vec4 R, vec4 F){
+  float d = R.x * 0.01, w = R.y * 0.01, s = R.z * 0.02, pitch = R.w * 0.01, mode = F.x, eL = F.y, eR = F.z, sty = F.w;
+  float fd = max(fwidth(d), 0.03), fs = max(fwidth(s), 0.03);
+  float dashed = sty < 0.5 ? rlDash(s, 13.0, fs) : (sty < 1.5 ? rlDash(s, 13.0 / 3.0, fs) : 1.0), t2 = rlDash(s, 6.5, fs);
+  float we = w - 0.35;
+  float edgeL = rlBand(d + we, 0.09, fd) * step(0.5, eL) * max(step(1.5, eL), t2);
+  float edgeR = rlBand(d - we, 0.09, fd) * step(0.5, eR) * max(step(1.5, eR), t2);
+  float two = 1.0 - step(1.5, mode), pit = max(pitch, 0.5), ad = abs(d);
+  float dbl = two * step(1.5, floor(w / pit + 0.5));
+  float centre = two * (dbl * rlBand(ad - 0.18, 0.09, fd) + (1.0 - dbl) * rlBand(d, 0.06, fd) * dashed);
+  float t = two > 0.5 ? ad : d + w, k = floor(t / pit + 0.5), lim = w * (2.0 - two);
+  float div = rlBand(t - k * pit, 0.06, fd) * step(0.5, k) * step(k * pit, lim - 0.5) * dashed;
+  return clamp(edgeL + edgeR + centre + div, 0.0, 1.0);
 }
 vec3 asphaltCol(vec2 p, float dist, float fw){
   // palette du jeu New York : liant sombre / cailloux à nu (moyenne ~ le gris d'origine de Bamako Drive)
@@ -168,11 +174,11 @@ export function makeCityMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; attribute vec3 aN; varying vec3 vFN; varying vec3 vUVW;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      vWPos = (modelMatrix * vec4(position, 1.0)).xyz; vFN = aN;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; attribute vec3 aN; varying vec3 vFN; varying vec3 vUVW; attribute vec4 aRD; attribute vec4 aRF; varying vec4 vRD; varying vec4 vRF;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vWPos = (modelMatrix * vec4(position, 1.0)).xyz; vFN = aN; vRD = aRD; vRF = aRF;
       { vec3 tn = normalize(vec3(-aN.z, 0.0, aN.x) + vec3(1e-5, 0.0, 0.0)); if (tn.x < 0.0 || (abs(tn.x) < 1e-3 && tn.z < 0.0)) tn = -tn; vec3 q = vWPos;   /* même repère pour les deux faces d'un mur double (sinon scintillement) */ vUVW = vec3(dot(q, tn) / 3.3, (q.y + 0.35) / 3.1, dot(vec3(floor(q.x / 9.0), 0.0, floor(q.z / 9.0)), vec3(0.37, 0.0, 0.61))); }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vFN; varying vec3 vUVW; uniform float uNight; uniform float uDusk; uniform float uWin; uniform vec3 uSky; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunCol;\n' + HASH + WATER + HWS + ROADFX)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vFN; varying vec3 vUVW; varying vec4 vRD; varying vec4 vRF; uniform float uNight; uniform float uDusk; uniform float uWin; uniform vec3 uSky; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunCol;\n' + HASH + WATER + HWS + ROADFX)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 emitC = vec3(0.0);
         diffuseColor.rgb = pow(diffuseColor.rgb, vec3(2.2));
@@ -285,9 +291,8 @@ export function makeCityMaterial() {
           float dist = length(cameraPosition - vWPos), fw = length(fwidth(vWPos.xz));
           vec3 asp = asphaltCol(vWPos.xz, dist, fw);
           diffuseColor.rgb = asp;   // toute la chaussée
-          float lcode = floor(vColor.b * 85.0 + 0.5);   // style des traits (octet = 3 x code), 0 = aucun
-          if (lcode > 0.5) {
-            float ln = roadLines(vColor.r * 16.0 - 8.0, vColor.g * 54.0, lcode);
+          if (vRF.x > 0.5) {   // traits blancs : attributs aRD / aRF (0 = aucun trait)
+            float ln = roadLines(vRD, vRF);
             if (ln > 0.001) {
               vec2 pp = vWPos.xz; vec3 paint = vec3(0.80, 0.78, 0.72) * (0.86 + 0.28 * vnw(pp * 41.0));
               float chips = smoothstep(0.60, 0.82, vnw(pp * 8.0 + 3.1)) * 0.7 + smoothstep(0.52, 0.85, vnw(pp * 0.32 + 11.0)) * 0.4 + (1.0 - smoothstep(0.35, 0.75, vnw(pp * 27.0 + 5.0))) * 0.12;
@@ -399,6 +404,7 @@ export class World {
     this.trunks = new THREE.InstancedMesh(this.treeGeoTrunk, new THREE.MeshLambertMaterial({ color: 0x5a3e24, flatShading: true }), 1); this.crowns = new THREE.InstancedMesh(this.treeGeoCrown, new THREE.MeshLambertMaterial({ flatShading: true }), 1);
     for (const m of [this.trunks, this.crowns]) { m.frustumCulled = false; m.count = 0; m.castShadow = m.receiveShadow = !!this.q.shadows; scene.add(m); }
     this.onTilesChanged = null; this.onTileLoaded = null;
+    this.murs = null; try { this.murs = new Murs(this); } catch (e) { console.warn('murs indisponibles', e); }
     try { this.treeField = new TreeField(scene, quality); } catch (e) { console.warn('arbres New York indisponibles', e); this.treeField = null; }   // js/trees.js
   }
   _trunkGeo() { const g = new THREE.CylinderGeometry(0.14, 0.2, 1, 5); g.translate(0, 0.5, 0); return g; }
@@ -412,11 +418,16 @@ export class World {
     this.gf = null; fetch('data/gfine.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { const u = new Uint8Array(b), hl = new DataView(b).getUint32(0, true); this.gf = { hdr: JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl))), base: 4 + hl, u }; }).catch(() => { this.gf = null; });   // hauteur fine du sol (trottoirs) : data/gfine.bin (tools/make_gfine.mjs)
     this.man = await (await fetch('data/manifest.json', { cache: 'no-cache' })).json(); this.index = new Map(this.man.tiles.map(t => [t.ix + ',' + t.iz, t]));
     this.supp = null; try { const r = await fetch('data/arbres_supp.bin.gz?v=1'); if (r.ok) { const raw = gunzipSync(new Uint8Array(await r.arrayBuffer())), hl = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + hl))), b0 = raw.byteOffset + 4 + hl; this.supp = new Map(H.tiles.map(([ix, iz, s0, n]) => [ix + ',' + iz, new DataView(raw.buffer, b0 + s0*8, n*8)])); } } catch (e) { console.warn('arbres supplémentaires indisponibles', e); }   // arbres supplémentaires par dalle (tools/arbres_supp.mjs) : mêmes 8 octets que la section « tn » des dalles
+    if (this.murs) try { await this.murs.init(); } catch (e) { console.warn('murs', e); this.murs.on = false; }   // data/murs_osm.json (?murs=0 : désactivé, ?murs=b : + prototype de cours)
     return this;
   }
   tileKey(x, z) { return Math.floor((x - this.man.tx0)/this.man.tile) + ',' + Math.floor((z - this.man.tz0)/this.man.tile); }
+  /** cases pleines ajoutées par le code (monuments dont les dalles n'ont pas de collision : js/landmarks.js → userData.solidPts, centres [x, z, …] de cases 2 m) */
+  _stampSolid(t) { const P = this._xs; if (!P || !t.solid) return; for (let k = 0; k < P.length; k += 2) { const i = Math.floor((P[k] - t.ox)/2), j = Math.floor((P[k + 1] - t.oz)/2); if (i < 0 || j < 0 || i > 124 || j > 124) continue; t.solid[j*16 + (i >> 3)] |= 128 >> (i & 7); } }
   update(px, pz, force) {
     if (this.treeField) this.treeField.update(px, pz);
+    if (this.stations) this.stations.update(px, pz);   // stations-service (js/stations.js, créé par main.js)
+    if (!this._xs && this.scene) { const L = this.scene.getObjectByName('landmarks'); if (L && L.userData.solidPts) { this._xs = L.userData.solidPts; for (const t of this.tiles.values()) this._stampSolid(t); } }
     const T = this.man.tile, R = this.q.tileRadius; const cx = Math.floor((px - this.man.tx0)/T), cz = Math.floor((pz - this.man.tz0)/T);
     const now = performance.now(); if (!force && cx === this.lastCenter[0] && cz === this.lastCenter[1] && now - (this._full || 0) < 1500) return; this._full = now; this.lastCenter = [cx, cz];
     const need = [], r = Math.ceil(R/T) + 1;
@@ -440,7 +451,7 @@ export class World {
       try {
         const resp = await fetch(`data/tiles/t_${i}_${j}.bin.gz?v=${this.man.v || 0}`); if (!resp.ok) throw new Error(resp.status);
         const gz = new Uint8Array(await resp.arrayBuffer()); const raw = gunzipSync(gz); const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
-        this.tiles.set(k, this._build(buf)); this._rebuildInstances(); if (this.onTileLoaded) this.onTileLoaded(k); ok = true;
+        { const nt = this._build(buf); this._stampSolid(nt); this.tiles.set(k, nt); if (this.murs) this.murs.addTile(nt); } this._rebuildInstances(); if (this.onTileLoaded) this.onTileLoaded(k); ok = true;
       } catch (e) { console.warn('tile', k, 'attempt', attempt + 1, e); await new Promise(r => setTimeout(r, 400*(2**attempt))); }
     }
     if (!ok) { this.failed.add(k); setTimeout(() => { this.failed.delete(k); this.lastCenter = [1e9, 1e9]; }, 6000); }   // never give up for good: try again later
@@ -453,13 +464,19 @@ export class World {
     if (head.n) {
       const n = head.n, pos = toF(new Int16Array(buf, base + off.pos, n*3), n), col = new Uint8Array(buf.slice(base + off.col, base + off.col + n*4));
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); const nA = new THREE.BufferAttribute(flatNormals(pos), 3, true); g.setAttribute('aN', nA); g.setAttribute('normal', nA); g.computeBoundingSphere();   // 'normal' est nécessaire pour que les ombres soient reçues
-      const m = new THREE.Mesh(g, this.mat); m.position.set(head.ox, 0, head.oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = this.q.shadows; m.receiveShadow = this.q.shadows; this.group.add(m); t.meshes.push(m);
+      if (head.nrl && off.rl !== undefined && off.rf !== undefined) {   // traits blancs (maj 2026-12-26) : triangle de chaussée (classe 2) avec B = 255 -> R + 256 G = numéro du triangle dans rl/rf
+        const nr = head.nrl, rl = new Int16Array(buf.slice(base + off.rl, base + off.rl + nr*24)), rf = new Uint8Array(buf.slice(base + off.rf, base + off.rf + nr*12)), aD = new Int16Array(n*4), aF = new Uint8Array(n*4);
+        for (let i = 0; i < n; i += 3) { if (col[i*4 + 3] !== 2 || col[i*4 + 2] !== 255) continue; const k = col[i*4] | (col[i*4 + 1] << 8); if (k >= nr) continue; aD.set(rl.subarray(k*12, k*12 + 12), i*4); aF.set(rf.subarray(k*12, k*12 + 12), i*4); }
+        g.setAttribute('aRD', new THREE.BufferAttribute(aD, 4)); g.setAttribute('aRF', new THREE.BufferAttribute(aF, 4));
+      }
+      const m = new THREE.Mesh(g, this.mat); m.position.set(head.ox, 0, head.oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = this.q.shadows; m.receiveShadow = this.q.shadows; this.group.add(m); t.meshes.push(m); t.main = m;
     }
     if (head.nk) {
       const n = head.nk, pos = toF(new Int16Array(buf, base + off.kpos, n*3), n), col = new Uint8Array(buf.slice(base + off.kcol, base + off.kcol + n*3)), v = new Float32Array(buf.slice(base + off.kv, base + off.kv + n*4));
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('aV', new THREE.BufferAttribute(v, 1)); g.setAttribute('normal', new THREE.BufferAttribute(flatNormals(pos), 3, true)); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, this.kmat); m.position.set(head.ox, 0, head.oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = this.q.shadows; this.group.add(m); t.meshes.push(m);
+      const m = new THREE.Mesh(g, this.kmat); m.position.set(head.ox, 0, head.oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = this.q.shadows; this.group.add(m); t.meshes.push(m); t.kerb = m;
     }
+    t.kl = head.nkl && off.kl !== undefined ? { n: head.nkl, qs, p: new Int16Array(buf.slice(base + off.kl, base + off.kl + head.nklp*6)), c: new Uint16Array(buf.slice(base + off.kln, base + off.kln + head.nkl*2)), d: new Float32Array(buf.slice(base + off.kld, base + off.kld + head.nkl*4)) } : null;   // lignes des bornes rouge/blanc (maj bornes : tools/export_d_write.py, affichées par js/bornes.js)
     t.trees = head.nt ? new Float32Array(buf.slice(base + off.trees, base + off.trees + head.nt*24)) : null; t.nt = head.nt;
     t.tsp = null;
     if (head.ntn && off.tn !== undefined) {   // arbres issus de données réelles (tools/arbres_reels.mjs), 8 octets chacun : x, z, y (int16 : 5 cm, 5 cm, 1 cm), octet d'espèce (quartet bas = espèce, quartet haut = classe de taille mesurée), graine (la graine sert aussi de rang : seuls les premiers % sont gardés selon le palier de qualité)
@@ -480,10 +497,10 @@ export class World {
     t.lamps = head.nl ? new Float32Array(buf.slice(base + off.lamps, base + off.lamps + head.nl*12)) : null; t.nl = head.nl;
     t.h0 = new Int16Array(buf.slice(base + off.h0, base + off.h0 + 101*101*2)); t.h1 = head.h1 ? new Int16Array(buf.slice(base + off.h1, base + off.h1 + 101*101*2)) : null;
     t.solid = new Uint8Array(buf.slice(base + off.solid, base + off.solid + 125*16));
-    try { t.gi = this._gidx(t); } catch (e) { t.gi = null; console.warn('index du sol', e); }   // doit être fait AVANT que road_gen retire l'ancien asphalte
+    try { t.gi = this._gidx(t); this._snapKerb(t); } catch (e) { t.gi = null; console.warn('index du sol', e); }   // doit être fait AVANT que road_gen retire l'ancien asphalte
     return t;
   }
-  _dispose(t) { for (const m of t.meshes) { this.group.remove(m); m.geometry.dispose(); } }
+  _dispose(t) { if (this.murs) this.murs.removeTile(t); for (const m of t.meshes) { this.group.remove(m); m.geometry.dispose(); } }
   _rebuildInstances() {
     if (this.treeField) {   // arbres : tableau plat de toutes les tuiles chargées (+ espèces) pour TreeField (l'ancien système cônes/troncs ci-dessous ne sert que de repli)
       let n = 0; for (const t of this.tiles.values()) n += t.nt || 0;
@@ -522,31 +539,51 @@ export class World {
   /** index spatial des triangles roulables (terrain, asphalte, traits ; faces pas trop raides) d'une tuile : cases de 4 m, format CSR.
    *  C'est le « raycast sous les roues » des jeux : la hauteur du sol est celle de la VRAIE surface, pas une interpolation de grille. */
   _gidx(t) {
-    const m = t.meshes[0]; if (!m || !m.geometry.attributes.color) return null; const P = m.geometry.attributes.position.array, C = m.geometry.attributes.color.array, n = P.length / 9, CS = 4, NC = 63, NN = NC * NC;
-    const use = new Uint8Array(n), box = new Int16Array(n * 4), cnt = new Uint32Array(NN + 1); let any = 0;
+    const m = t.main, km = t.kerb; if ((!m || !m.geometry.attributes.color) && !km) return null; const P = m ? m.geometry.attributes.position.array : new Float32Array(0), C = m ? m.geometry.attributes.color.array : null, K = km ? km.geometry.attributes.position.array : null, n0 = P.length / 9, n = n0 + (K ? K.length / 9 : 0), CS = 4, NC = 63, NN = NC * NC;   // les bandes de bordure (maillage « kerb », rouge/blanc) font partie du sol : on marche et on roule sur leur dessus (hauteur de sol = hauteur du maillage affiché)
+    const use = new Uint8Array(n), box = new Int16Array(n * 4), cnt = new Uint32Array(NN + 1); let any = 0; const ex = [1e9, -1e9, 1e9, -1e9];   // étendue réelle (x, z locaux) des triangles de sol : la chaussée d'une dalle déborde sur ses voisines
     for (let i = 0; i < n; i++) {
-      const c = i * 12, k = C[c + 3]; if ((k !== 0 && k !== 2 && k !== 8) || C[c + 7] !== k || C[c + 11] !== k) continue;
-      const o = i * 9, ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
+      const A = i < n0 ? P : K, o = (i < n0 ? i : i - n0) * 9;
+      if (i < n0) { const c = i * 12, k = C[c + 3]; if ((k !== 0 && k !== 2 && k !== 8) || C[c + 7] !== k || C[c + 11] !== k) continue; }
+      const ux = A[o + 3] - A[o], uy = A[o + 4] - A[o + 1], uz = A[o + 5] - A[o + 2], vx = A[o + 6] - A[o], vy = A[o + 7] - A[o + 1], vz = A[o + 8] - A[o + 2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, len = Math.hypot(nx, ny, nz); if (len < 1e-9 || Math.abs(ny) / len < 0.35) continue;   // face presque verticale : un mur, pas un sol
-      const x0 = Math.max(0, Math.floor(Math.min(P[o], P[o + 3], P[o + 6]) / CS)), x1 = Math.min(NC - 1, Math.floor(Math.max(P[o], P[o + 3], P[o + 6]) / CS)), z0 = Math.max(0, Math.floor(Math.min(P[o + 2], P[o + 5], P[o + 8]) / CS)), z1 = Math.min(NC - 1, Math.floor(Math.max(P[o + 2], P[o + 5], P[o + 8]) / CS));
+      const x0 = Math.max(0, Math.floor(Math.min(A[o], A[o + 3], A[o + 6]) / CS)), x1 = Math.min(NC - 1, Math.floor(Math.max(A[o], A[o + 3], A[o + 6]) / CS)), z0 = Math.max(0, Math.floor(Math.min(A[o + 2], A[o + 5], A[o + 8]) / CS)), z1 = Math.min(NC - 1, Math.floor(Math.max(A[o + 2], A[o + 5], A[o + 8]) / CS));
+      if (A[o] < ex[0]) ex[0] = A[o]; if (A[o + 3] < ex[0]) ex[0] = A[o + 3]; if (A[o + 6] < ex[0]) ex[0] = A[o + 6]; if (A[o] > ex[1]) ex[1] = A[o]; if (A[o + 3] > ex[1]) ex[1] = A[o + 3]; if (A[o + 6] > ex[1]) ex[1] = A[o + 6]; if (A[o + 2] < ex[2]) ex[2] = A[o + 2]; if (A[o + 5] < ex[2]) ex[2] = A[o + 5]; if (A[o + 8] < ex[2]) ex[2] = A[o + 8]; if (A[o + 2] > ex[3]) ex[3] = A[o + 2]; if (A[o + 5] > ex[3]) ex[3] = A[o + 5]; if (A[o + 8] > ex[3]) ex[3] = A[o + 8];
       use[i] = 1; box[i * 4] = x0; box[i * 4 + 1] = x1; box[i * 4 + 2] = z0; box[i * 4 + 3] = z1; any++;
       for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) cnt[Z * NC + X + 1]++;
     }
     if (!any) return null; for (let k = 0; k < NN; k++) cnt[k + 1] += cnt[k];
     const refs = new Uint32Array(cnt[NN]), fill = cnt.slice(0, NN);
     for (let i = 0; i < n; i++) { if (!use[i]) continue; for (let Z = box[i * 4 + 2]; Z <= box[i * 4 + 3]; Z++) for (let X = box[i * 4]; X <= box[i * 4 + 1]; X++) refs[fill[Z * NC + X]++] = i; }
-    return { P, start: cnt, refs, CS, NC };
+    return { P, K, n0, start: cnt, refs, CS, NC, ex };
   }
   /** hauteur de la surface roulable sous (x,z), la plus haute qui ne dépasse pas `ceil` (marche franchissable) ; null s'il n'y en a pas */
-  _surf(t, x, z, ceil) {
+  _surf(t, x, z, ceil, noK) {
     const gi = t.gi; if (!gi) return null; const P = gi.P, lx = x - t.ox, lz = z - t.oz, NC = gi.NC; let X = Math.floor(lx / gi.CS), Z = Math.floor(lz / gi.CS); if (X < 0) X = 0; if (Z < 0) Z = 0; if (X >= NC) X = NC - 1; if (Z >= NC) Z = NC - 1;
     const c = Z * NC + X; let best = -1e9;
     for (let k = gi.start[c], e = gi.start[c + 1]; k < e; k++) {
-      const o = gi.refs[k] * 9, ax = P[o], az = P[o + 2], bx = P[o + 3], bz = P[o + 5], cx = P[o + 6], cz = P[o + 8], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (d > -1e-9 && d < 1e-9) continue;
+      const r = gi.refs[k]; if (noK && r >= gi.n0) continue; const A = r < gi.n0 ? P : gi.K, o = (r < gi.n0 ? r : r - gi.n0) * 9, ax = A[o], az = A[o + 2], bx = A[o + 3], bz = A[o + 5], cx = A[o + 6], cz = A[o + 8], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (d > -1e-9 && d < 1e-9) continue;
       const l1 = ((bz - cz) * (lx - cx) + (cx - bx) * (lz - cz)) / d, l2 = ((cz - az) * (lx - cx) + (ax - cx) * (lz - cz)) / d, l3 = 1 - l1 - l2; if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
-      const y = l1 * P[o + 1] + l2 * P[o + 4] + l3 * P[o + 7]; if (y <= ceil && y > best) best = y;
+      const y = l1 * A[o + 1] + l2 * A[o + 4] + l3 * A[o + 7]; if (y <= ceil && y > best) best = y;
     }
     return best > -1e8 ? best : null;
+  }
+  /** une seule fois par dalle : les sommets des bandes de bordure (rouge / blanc) qui touchent la chaussée ou le terrain à moins de 10 cm près sont recalés EXACTEMENT sur cette surface (plus de marche de quelques cm ni de fente entre la bordure et le sol) */
+  _snapKerb(t) {
+    const km = t.kerb, gi = t.gi; if (!km || !gi) return; const K = km.geometry.attributes.position.array; let n = 0;
+    for (let v = 0; v < K.length; v += 3) { const y = K[v + 1], x = K[v] + t.ox, z = K[v + 2] + t.oz; let s = this._surf(t, x, z, y + 0.1, true); if (s === null) s = this._surf(t, x + 0.03, z, y + 0.1, true); if (s === null) s = this._surf(t, x - 0.03, z, y + 0.1, true); if (s === null) s = this._surf(t, x, z + 0.03, y + 0.1, true); if (s === null) s = this._surf(t, x, z - 0.03, y + 0.1, true); if (s !== null && s >= y - 0.1 && Math.abs(s - y) > 1e-4) { K[v + 1] = s; n++; } }
+    t.snapped = n;
+  }
+  /** dalles voisines dont le sol (chaussée, trottoir, bordures) déborde sur la dalle t (mis en cache, recalculé quand l'ensemble des dalles change) */
+  _nbrs(t) {
+    if (t.nbv === this.version) return t.nb; const T = this.man.tile, L = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { if (!dx && !dz) continue; const n = this.tiles.get((t.ix + dx) + ',' + (t.iz + dz)); if (!n || !n.gi) continue; const e = n.gi.ex; if (n.ox + e[1] <= t.ox || n.ox + e[0] >= t.ox + T || n.oz + e[3] <= t.oz || n.oz + e[2] >= t.oz + T) continue; L.push(n); }
+    t.nb = L; t.nbv = this.version; return L;
+  }
+  /** comme _surf, mais on interroge aussi les dalles voisines qui débordent sur ce point (le plus haut gagne, comme au rendu) */
+  _surfN(t, x, z, ceil) {
+    let b = this._surf(t, x, z, ceil); const nb = this._nbrs(t);
+    for (let k = 0; k < nb.length; k++) { const n = nb[k], e = n.gi.ex; if (x < n.ox + e[0] || x > n.ox + e[1] || z < n.oz + e[2] || z > n.oz + e[3]) continue; const s = this._surf(n, x, z, ceil); if (s !== null && (b === null || s > b)) b = s; }
+    return b;
   }
   /** hauteur fine : de combien la vraie surface (trottoir, bord de route) dépasse la grille h0 (cases de 0,5 m) ; décodée à la demande, par tuile */
   _fd(t, x, z) {
@@ -566,13 +603,13 @@ export class World {
       else return hi; } }
     if (lo !== null && !this.noFine) {
       const fd = this.gf ? this._fd(t, x, z) : 0;
-      if (t.gi) { const sf = this._surf(t, x, z, yRef !== null ? yRef + 0.5 : lo + 0.6); if (sf !== null && sf >= lo + fd - 0.15) return sf; }   // vraie surface ; si elle est nettement sous la grille fine (h0 + hauteur fine), c'est le terrain de cette tuile qui masque la chaussée de la tuile voisine (bord de tuile de 250 m) : on retombe sur la grille fine ; marche max 50 cm au-dessus de la voiture
+      if (t.gi) { const sf = this._surfN(t, x, z, yRef !== null ? yRef + 0.5 : lo + 0.6); if (sf !== null && (sf >= lo + fd - 0.6 || (yRef !== null && sf >= yRef - 0.5))) return sf; }   // vraie surface (dalle courante + débords des dalles voisines, bordures comprises) : le sol suit exactement le maillage affiché ; on ne retombe sur la grille fine (h0 + hauteur fine) que si la surface est à plus de 60 cm sous elle (et que la voiture n'est pas posée dessus) ; marche max 50 cm au-dessus de la voiture
       if (this.gf) return lo + fd;                                                                                     // sinon : grille fine
     }
     return lo;
   }
   /** vrai si une vraie surface roulable existe à moins de `tol` de la hauteur y sous (x,z) (ou si la tuile n'a pas d'index de surface : on ne peut pas dire) */
-  supported(x, z, y, tol = 0.8) { const t = this.tileAt(x, z); if (!t || !t.gi) return true; const s = this._surf(t, x, z, y + tol); return s !== null && s >= y - tol; }
+  supported(x, z, y, tol = 0.8) { const t = this.tileAt(x, z); if (!t || !t.gi) return true; const s = this._surfN(t, x, z, y + tol); return s !== null && s >= y - tol; }
   /** vrai sur un pont, un échangeur ou une route surélevée (surface > 0,6 m au-dessus du terrain) : aucun objet de détail du jeu n'y est posé */
   elevated(x, z) { const t = this.tileAt(x, z); if (!t || !t.h1) return false; return this._samp(t.h1, (x - t.ox)/2.5, (z - t.oz)/2.5, 0.3) !== null; }
   hasDeck(x, z) { const t = this.tileAt(x, z); return !!(t && t.h1); }
@@ -580,6 +617,8 @@ export class World {
     const t = this.tileAt(x, z); if (!t) return false; const i = Math.floor((x - t.ox)/2), j = Math.floor((z - t.oz)/2); if (i < 0 || j < 0 || i > 124 || j > 124) return false;
     return (t.solid[j*16 + (i >> 3)] >> (7 - (i & 7))) & 1;
   }
+  /** comme solid() (grille de 2 m), plus les murs de clôture (masque de 0,5 m) : pour les piétons de la ville, qui ne testent que ce masque */
+  solidM(x, z) { return this.solid(x, z) || murHit(x, z); }
   /** thin vertical obstacles (lamp posts, tree trunks, signal / sign poles) near (x,z): calls fn(cx, cz, r, y0, y1) */
   forColliders(x, z, rad, fn) {
     const seen = new Set();
@@ -587,7 +626,8 @@ export class World {
       if (t.cols) for (let k = 0; k < t.nc; k++) { const cx = t.cols[k*5] + t.ox, cz = t.cols[k*5 + 1] + t.oz; if (Math.abs(cx - x) < rad && Math.abs(cz - z) < rad) { const cr = t.cols[k*5 + 2]; fn(cx, cz, cr === 0.5 ? 0.85 : cr, t.cols[k*5 + 3], t.cols[k*5 + 4]); } }
       if (t.trees) for (let k = 0; k < t.nt; k++) { const cx = t.trees[k*6] + t.ox, cz = t.trees[k*6 + 2] + t.oz; if (Math.abs(cx - x) < rad && Math.abs(cz - z) < rad) { const tr = t.tsp ? trunkRadius(t.tsp[k]) : 0.28; if (tr > 0) fn(cx, cz, tr, t.trees[k*6 + 1], t.trees[k*6 + 1] + t.trees[k*6 + 3]); } } }   // rayon de tronc selon l'espèce (palmier fin, baobab énorme ; arbustes sans collider)
     if (this.extraCols) for (const c of this.extraCols) if (Math.abs(c[0] - x) < rad && Math.abs(c[1] - z) < rad) fn(c[0], c[1], c[2], c[3], c[4]);
+    if (this.stationCols) for (const c of this.stationCols) if (Math.abs(c[0] - x) < rad && Math.abs(c[1] - z) < rad) fn(c[0], c[1], c[2], c[3], c[4]);   // poteaux, îlots, pompes, totems des stations-service (js/stations.js)
+    if (this.lampCols) this.lampCols(x, z, rad, fn);   // poteaux des lampadaires ajoutés (js/solar_lamps.js)
   }
   allLamps(out) { out.length = 0; for (const t of this.tiles.values()) if (t.lamps) for (let k = 0; k < t.nl; k++) out.push(t.lamps[k*3] + t.ox, t.lamps[k*3 + 1], t.lamps[k*3 + 2] + t.oz); return out; }
 }
-    if (this.lampCols) this.lampCols(x, z, rad, fn);   // poteaux des lampadaires ajoutés (js/solar_lamps.js)

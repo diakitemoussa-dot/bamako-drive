@@ -1,8 +1,10 @@
 // Quality profiles. Auto = guess from the device (phone / tablet / laptop), then adapt the render resolution live to hold the frame rate.
+// snV / snP = nombre de voix partagées des sons des PNJ (moteurs de véhicules / voix de personnes, js/pnj_sons.js) ; téléphone : -30 %
+// traffic = nombre de véhicules IA à densité « Dense » (x1) ; « Normal » = x0,7. Circulation dense ET fluide : +27 % / +25 % / 0 % (Élevée déjà à la limite mesurée) par rapport à 150 / 300 / 480 (avant_circulation) grâce aux correctifs de js/traffic.js
 export const PROFILES = {
-  low:  { name: 'Économe', pixelRatio: 1.0, tileRadius: 480, fogFar: 520, shadows: true, shadowSize: 1024, shadowR: 70, traffic: 150, peds: 100, pedR: 90, maxTrees: 3500, treeNear: 55, treeFar: 470, newTrees: 0.4, suppTrees: 0.3, lights: 18, antialias: false, trafficLights: 40, bats: 90, lampR: 360, lampCap: 220 },
-  med:  { name: 'Moyenne', pixelRatio: 1.25, tileRadius: 700, fogFar: 760, shadows: true, shadowSize: 1536, shadowR: 100, traffic: 300, peds: 240, pedR: 120, maxTrees: 8000, treeNear: 65, treeFar: 680, newTrees: 0.75, suppTrees: 0.65, lights: 40, antialias: false, trafficLights: 70, bats: 180, lampR: 520, lampCap: 520 },
-  high: { name: 'Élevée', pixelRatio: 1.75, tileRadius: 1000, fogFar: 1100, shadows: true, shadowSize: 2048, shadowR: 130, traffic: 480, peds: 420, pedR: 150, maxTrees: 16000, treeNear: 80, treeFar: 990, newTrees: 1, suppTrees: 1, lights: 90, antialias: true, trafficLights: 110, bats: 320, lampR: 800, lampCap: 1000 },
+  low:  { name: 'Économe', pixelRatio: 1.0, tileRadius: 480, fogFar: 520, shadows: true, shadowSize: 1024, shadowR: 70, traffic: 190, peds: 100, pedR: 90, maxTrees: 3500, treeNear: 55, treeFar: 470, newTrees: 0.4, suppTrees: 0.3, lights: 18, antialias: false, trafficLights: 12, trafficBeams: 10, snV: 10, snP: 6, bats: 90, lampR: 360, lampCap: 220 },
+  med:  { name: 'Moyenne', pixelRatio: 1.25, tileRadius: 700, fogFar: 760, shadows: true, shadowSize: 1536, shadowR: 100, traffic: 375, peds: 240, pedR: 120, maxTrees: 8000, treeNear: 65, treeFar: 680, newTrees: 0.75, suppTrees: 0.65, lights: 40, antialias: false, trafficLights: 16, trafficBeams: 18, snV: 16, snP: 10, bats: 180, lampR: 520, lampCap: 520 },
+  high: { name: 'Élevée', pixelRatio: 1.75, tileRadius: 1000, fogFar: 1100, shadows: true, shadowSize: 2048, shadowR: 130, traffic: 480, peds: 420, pedR: 150, maxTrees: 16000, treeNear: 80, treeFar: 990, newTrees: 1, suppTrees: 1, lights: 90, antialias: true, trafficLights: 20, trafficBeams: 28, snV: 24, snP: 14, bats: 320, lampR: 800, lampCap: 1000 },
 };
 export function detect() {
   const ua = navigator.userAgent || ''; const touch = matchMedia('(pointer:coarse)').matches;

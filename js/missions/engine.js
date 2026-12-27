@@ -11,6 +11,7 @@ import { SotramaLine, DOOR_CFG } from './sotrama.js';
 import { Delivery } from './delivery.js';
 import { DELIVERY, pickJob } from './scenarios.js';
 import { newClient } from './fare.js';
+import { chargerLignes, lignesPretes, tirerArret } from './lignes.js';
 
 const MAX_WAITING = 3, GOLD = 0xF9D58B, CREAM = 0xF8F3EA;
 /** mode par véhicule ; door = portière à animer (réglages) ; vip = clientèle exigeante */
@@ -19,7 +20,7 @@ const KIND = {
   sotrama: { mode: 'sotrama', door: DOOR_CFG }, moto: { mode: 'delivery' }, tricycle: { mode: 'delivery' }, pickup: { mode: 'delivery' }, truck: { mode: 'delivery' },
 };
 const SHOUT = { taxi: 'TAXI TAXI !' };
-const PICK_LABEL = { taxi: 'Client', sotrama: 'Arrêt', delivery: 'Chargement' };
+const PICK_LABEL = { taxi: 'Client', sotrama: 'Arrêt', delivery: 'Chargement' };   // sotrama sur une vraie ligne : « Direction <terminus> » (pas de numéro de ligne)
 
 export class Missions {
   /** deps : { scene, world, graph, landmarks, toast } */
@@ -51,17 +52,17 @@ export class Missions {
   /** à appeler quand le joueur (re)démarre : réinitialise tout ; actif pour les véhicules de travail */
   attach(player, kind) {
     this.clear(); for (const s of this.shouts) s.el.remove(); this.shouts.length = 0; this.player = player; this.kind = kind; const K = KIND[kind]; this.enabled = !!K; this.ui.hideAll(); if (!K) { this.ui.cashEl.classList.remove('on'); return; }
-    this.ui.setCash(this.ui.cash); this.spawnT = 2.5; this.firstHint = true;
+    this.ui.setCash(this.ui.cash); this.spawnT = 2.5; this.firstHint = true; if (K.mode === 'sotrama' && this.graph) chargerLignes(this.graph);   // précharge les vraies lignes (tolérant : null si absent)
     if (K.door) this.door = new Door(player.car, K.door);
-    const cr = DELIVERY[kind] && DELIVERY[kind].crate; if (cr) { this.cargo = new Crate(cr.size); this.cargo.root.position.set(cr.pos[0], cr.pos[1] - cr.size[1]/2, cr.pos[2]); this.cargo.root.visible = false; player.car.parts.add(this.cargo.root); }
     if (K.mode === 'taxi' || K.mode === 'sotrama') this.cab = new Cabin(player.car, this.scene);   // passagers assis, visibles en vue cabine
+    const cr = DELIVERY[kind] && DELIVERY[kind].crate; if (cr) { this.cargo = new Crate(cr.size); this.cargo.root.position.set(cr.pos[0], cr.pos[1] - cr.size[1]/2, cr.pos[2]); this.cargo.root.visible = false; player.car.parts.add(this.cargo.root); }
   }
   setCargo(on) { if (this.cargo) this.cargo.root.visible = on; }
   clear() {
     for (const p of this.pickups) this._dropPickup(p); this.pickups.length = 0;
     if (this.ride) { this.ride.dispose(); this.ride = null; } if (this.door) { this.door.remove(); this.door = null; }
-    if (this.cargo) { this.cargo.dispose(); this.cargo = null; } this._removeDest(); this.locked = false; this.ui.hideAll();
     if (this.cab) { this.cab.dispose(); this.cab = null; }
+    if (this.cargo) { this.cargo.dispose(); this.cargo = null; } this._removeDest(); this.locked = false; this.ui.hideAll();
   }
 
   // ---------- cercles jaunes ----------
@@ -71,15 +72,17 @@ export class Missions {
   }
   _spawnPickup() {
     const g = this.graph, p = this.player; if (!g || !p) return false;
+    let LS = null; if (this.mode === 'sotrama') { if (lignesPretes(g) === undefined) return false; LS = tirerArret(this, p, 120, 480, this.pickups); }   // vrai arrêt de ligne OSM à 120–480 m ; sinon (fichier absent, aucune ligne proche) ancien tirage au hasard
     for (let k = 0; k < 60; k++) {
-      const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.noCar || e.level !== 0 || e.bridge || e.len < 40) continue;
-      const i = Math.min(e.n - 3, Math.max(2, (e.n*(0.3 + Math.random()*0.4)) | 0)), x = g.px(e, i), z = g.pz(e, i), d = Math.hypot(x - p.x, z - p.z); if (d < 120 || d > 480) continue;
+      let e, i; if (LS && k === 0) { e = LS.e; i = LS.i; } else { e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.noCar || e.spotBad || e.level !== 0 || e.bridge || e.len < 40) continue; i = Math.min(e.n - 3, Math.max(2, (e.n*(0.3 + Math.random()*0.4)) | 0)); }
+      const x = g.px(e, i), z = g.pz(e, i), d = Math.hypot(x - p.x, z - p.z); if (d < 120 || d > 480) continue;
       if (this.pickups.some(q => Math.hypot(q.x - x, q.z - z) < 150)) continue;
       const y = this.world.ground(x, z, null); if (y === null) continue;
       const h = g.heading(e, i), fx = Math.cos(h), fz = Math.sin(h), rx = -fz, rz = fx, client = newClient(), mode = this.mode, items = [];
       const add = (it, ax, az) => { it.root.position.set(ax, y, az); this.scene.add(it.root); items.push(it); return it; };
       const cx = x + rx*3.4, cz = z + rz*3.4, main = add(new Figure(client.female), cx, cz); main.face(Math.atan2(-rz, -rx));
       const pk = { x: x + rx*1.6, z: z + rz*1.6, y, e, i, client, figure: main, cx, cz, items, mode, label: PICK_LABEL[mode] };
+      if (LS && k === 0) { pk.ligne = LS.ligne; pk.si = LS.si; pk.label = 'Direction ' + LS.ligne.vers; }
       if (mode === 'sotrama') for (let n = 1; n < 2 + ((Math.random()*3) | 0); n++) { const f = add(new Figure(Math.random() < 0.5), cx + fx*n*1.1, cz + fz*n*1.1); f.face(Math.atan2(-rz, -rx)); }
       if (mode === 'delivery') { pk.job = pickJob(this.kind); pk.receiver = newClient().name; pk.label = pk.job.icon + ' ' + pk.job.item; add(new Crate([0.8, 0.6, 0.8]), cx + fx*1.0, cz + fz*1.0); }
       pk.ring = this._makeRing(pk.x, pk.z); pk.ring.position.y = y + 0.08; this.pickups.push(pk); return true;
@@ -118,7 +121,7 @@ export class Missions {
       if (d < RING_R && Math.abs(p.speed) < STOP_V && p.onRoad !== false) { this._startRide(q); return; }
     }
     if (near) { let rel = Math.atan2(near.z - p.z, near.x - p.x) - p.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-      this.ui.setGuide(near.mode === 'delivery' ? near.label : near.label + ' · ' + near.client.name, nd > 1000 ? (nd/1000).toFixed(1).replace('.', ',') + ' km' : Math.round(nd/10)*10 + ' m', rel, 'pick');
+      this.ui.setGuide(near.mode === 'delivery' || near.ligne ? near.label : near.label + ' · ' + near.client.name, nd > 1000 ? (nd/1000).toFixed(1).replace('.', ',') + ' km' : Math.round(nd/10)*10 + ' m', rel, 'pick');
       if (this.firstHint && nd < 150) { this.firstHint = false; this.toast('Arrête-toi dans le cercle jaune', 'good', 3.5); } } else this.ui.hideGuide();
   }
   _startRide(pk) {

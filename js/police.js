@@ -65,7 +65,7 @@ export class Police {
     const g = this.graph; for (let tries = 0; tries < 14; tries++) {
       const a = Math.random()*Math.PI*2, d = SPAWN_D[0] + Math.random()*(SPAWN_D[1] - SPAWN_D[0]), sx = player.x + Math.cos(a)*d, sz = player.z + Math.sin(a)*d;
       if (this.units.some(u => Math.hypot(u.x - sx, u.z - sz) < 40)) continue;
-      const n = g.nearest(sx, sz, 50, e => e.rank >= 1 && e.level === 0 && !e.bridge); if (!n) continue; const e = n.edge, x = g.px(e, n.i), z = g.pz(e, n.i);
+      const n = g.nearest(sx, sz, 50, e => e.rank >= 1 && e.level === 0 && !e.bridge && !e.noCar && !e.spotBad); if (!n) continue; const e = n.edge, x = g.px(e, n.i), z = g.pz(e, n.i);
       const gy = this.world.ground(x, z, null); if (gy === null) continue;
       const u = new Player(this.models, this.world, 'pickup', BLACK, { x, y: gy, z }, Math.atan2(player.z - z, player.x - x));
       u.P = { ...u.P, vmax: 46, a0: 6.4, grip: 1.05 }; u.hp = HP; u.down = false; u.onCrash = v => this._dmg(u, v*2.2); u.isPolice = true; u.stuck = 0; u.rev = 0; u.revSide = 1; u.lastRam = 0;

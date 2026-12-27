@@ -44,13 +44,36 @@ function load() {
       o.material = m;
     });
     return g.scene;
-  }).catch(e => { console.warn('landmarks.glb indisponible', e); return null; });
+  }).then(root => !root ? root : new GLTFLoader().loadAsync('data/panneaux.glb').then(p => {   // maj 2712b : panneaux de direction (tools/export_h_panneaux.py), image gardée telle quelle, sans lumières de nuit
+    p.scene.traverse(o => { if (!o.isMesh) return; const sm = o.material, map = sm && sm.map;
+      if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; }
+      o.material = new THREE.MeshLambertMaterial({ map: map || null, color: map ? 0xffffff : 0xcccccc, side: sm ? sm.side : THREE.FrontSide }); });
+    p.scene.name = 'panneaux'; root.add(p.scene); return root;
+  }).catch(e => { console.warn('panneaux.glb indisponible', e); return root; })).catch(e => { console.warn('landmarks.glb indisponible', e); return null; });
   return cache;
+}
+/** monuments dont les dalles n'ont pas (ou presque pas) de collision sous le modèle (audit : 5 à 70 % des cases couvertes) : on trace leur emprise depuis le maillage */
+const SANS_COLLISION = /^(Assemblee_Nationale|CHU_Gabriel_Toure|Gare_Bamako|Memorial_Keita|Musee_National|LM_Stade_Modibo_Keita)/;
+/** centres [x, z, x, z…] des cases de 2 m (grille de world.solid) touchées par les triangles de ces monuments au-dessus de 3 m ; les murs verticaux sont échantillonnés le long de leurs arêtes */
+function solidPoints(root) {
+  root.updateMatrixWorld(true); const seen = new Set(), out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  root.traverse(o => { if (!o.isMesh || !SANS_COLLISION.test(o.name)) return;
+    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+    // relief (maj 2512b) : « au-dessus de 3 m » se compte depuis le bas du monument (posé sur sa plateforme), plus depuis y = 0
+    let y0 = Infinity; for (let k = 0; k < P.count; k++) { a.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); if (a.y < y0) y0 = a.y; }
+    for (let k = 0; k < n; k += 3) {
+      a.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(k + 1) : k + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(k + 2) : k + 2).applyMatrix4(o.matrixWorld);
+      if (Math.max(a.y, b.y, c.y) < y0 + 3) continue;
+      const len = Math.max(Math.hypot(b.x - a.x, b.z - a.z), Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)), st = Math.min(60, Math.max(1, Math.ceil(len)));
+      for (let u = 0; u <= st; u++) for (let v = 0; v <= st - u; v++) { const x = a.x + (b.x - a.x)*u/st + (c.x - a.x)*v/st, z = a.z + (b.z - a.z)*u/st + (c.z - a.z)*v/st, ix = Math.floor(x/2), iz = Math.floor(z/2), key = ix*100003 + iz; if (seen.has(key)) continue; seen.add(key); out.push(ix*2 + 1, iz*2 + 1); }
+    } });
+  return out;
 }
 /** ajoute les monuments à la scène (ombres selon le profil de qualité) */
 export async function addLandmarks(scene, prof) {
   const root = await load(); if (!root) return null;
   const inst = root.clone(true); inst.name = 'landmarks';
+  inst.userData.solidPts = new Float32Array(solidPoints(inst));   // lu par world.js (cases pleines ajoutées aux dalles)
   inst.traverse(o => { if (o.isMesh) { o.castShadow = !!prof.shadows; o.receiveShadow = !!prof.shadows; } });
   scene.add(inst); return inst;
 }

@@ -1,56 +1,56 @@
 {
- "date": "2026-12-25T11:29:45.333Z",
- "arbres_hérités_gardés": 5099,
- "nouveaux_arbres": 17866,
+ "date": "2026-12-27T20:19:52.334Z",
+ "arbres_hérités_gardés": 5212,
+ "nouveaux_arbres": 16760,
  "par_source": {
-  "rejet_cime": 3527,
-  "osm": 4347,
-  "cime": 10693,
-  "cime_decalee": 5269,
-  "cime_divisee": 3225,
-  "haie": 191,
-  "zone_osm": 1069,
-  "worldcover_buissons": 336,
-  "worldcover_arbres": 1230
+  "rejet_cime": 3960,
+  "osm": 3824,
+  "cime": 10120,
+  "cime_decalee": 5081,
+  "cime_divisee": 3095,
+  "haie": 189,
+  "zone_osm": 1056,
+  "worldcover_buissons": 337,
+  "worldcover_arbres": 1234
  },
  "zones_osm_par_type": {
-  "bois": 395,
-  "parc": 295,
-  "golf": 32,
-  "cimetiere": 230,
-  "zone_humide": 117
+  "bois": 394,
+  "parc": 289,
+  "golf": 31,
+  "cimetiere": 227,
+  "zone_humide": 115
  },
  "par_espèce": {
-  "platane": 1104,
-  "févier": 707,
-  "orme": 450,
-  "manguier": 8382,
-  "caïlcédrat": 1993,
-  "palmier": 1200,
+  "platane": 1013,
+  "févier": 678,
+  "orme": 429,
+  "manguier": 7798,
+  "caïlcédrat": 1871,
+  "palmier": 1153,
   "baobab": 24,
-  "flamboyant": 1816,
-  "eucalyptus": 893,
-  "arbuste": 1297,
+  "flamboyant": 1665,
+  "eucalyptus": 855,
+  "arbuste": 1274,
   "bougainvillier": 0
  },
  "heritage": {
-  "total": 20152,
-  "gardes_zone_osm": 2933,
-  "gardes_worldcover": 1396,
-  "gardes_canopee": 770,
-  "remplaces_par_cime": 2143,
-  "supprimes_sans_arbre_reel": 12587,
-  "supprimes_position_invalide": 323
+  "total": 20850,
+  "gardes_zone_osm": 3091,
+  "gardes_worldcover": 1399,
+  "gardes_canopee": 722,
+  "remplaces_par_cime": 2258,
+  "supprimes_sans_arbre_reel": 12877,
+  "supprimes_position_invalide": 503
  },
  "ratio": {
-  "individuels_reels": 15231,
-  "complement_densite_reelle": 2635,
-  "part_individuels_reels": 0.853,
-  "part_complement": 0.147,
+  "individuels_reels": 14133,
+  "complement_densite_reelle": 2627,
+  "part_individuels_reels": 0.843,
+  "part_complement": 0.157,
   "inventes": 0
  },
  "taille_dalles_ko": {
-  "avant": 13896,
-  "apres": 13675
+  "avant": 21023,
+  "apres": 20800
  }
 }

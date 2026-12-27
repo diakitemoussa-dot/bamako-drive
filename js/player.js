@@ -82,7 +82,7 @@ export class Player {
       if (g2 !== null && g2 < this.y - 2.0 && w.tileAt(px, pz)) return true;
     }
     // gros objets (murs, clôtures, piliers : masque 0,5 m de data/objmask.bin.gz) : un point de la voiture ne peut pas ENTRER dans une case occupée (s'il y était déjà, il peut en sortir) ; pas sur un pont
-    const kb = w.kerbs; if (kb && kb.o && this.y < 2.6 && !this.onDeck && this._ox !== undefined) {
+    const kb = w.kerbs; if (kb && kb.o && this.y - (w.groundBase(this.x, this.z) ?? 0) < 2.6 && !this.onDeck && this._ox !== undefined) {   // maj 2712 : hauteur depuis le sol (relief : y absolu > 2,6 partout, les murs ne bloquaient plus)
       const mx = this.x - this._ox, mz = this.z - this._oz;
       for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const px = this.x + f[0]*hl*a + r[0]*hw*b, pz = this.z + f[1]*hl*a + r[1]*hw*b;

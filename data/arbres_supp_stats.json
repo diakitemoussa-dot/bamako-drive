@@ -1,39 +1,39 @@
 {
- "date": "2026-12-25T10:31:08.054Z",
- "existants": 22966,
- "ajoutes": 32644,
+ "date": "2026-12-27T20:20:05.069Z",
+ "existants": 21972,
+ "ajoutes": 33152,
  "par_source": {
-  "couvert_dense": 17886,
-  "couvert_berge": 1794,
-  "couvert_dense_coeur": 9695,
-  "couvert_berge_coeur": 1032,
-  "avenue": 1861,
-  "bosquet_releve": 376
+  "couvert_dense": 18332,
+  "couvert_berge": 1791,
+  "couvert_dense_coeur": 9916,
+  "couvert_berge_coeur": 1033,
+  "avenue": 1707,
+  "bosquet_releve": 373
  },
  "par_espece": {
-  "platane": 2241,
-  "févier": 1924,
-  "orme": 1446,
-  "manguier": 12882,
-  "caïlcédrat": 4519,
-  "palmier": 2114,
+  "platane": 2307,
+  "févier": 1952,
+  "orme": 1453,
+  "manguier": 13121,
+  "caïlcédrat": 4532,
+  "palmier": 2151,
   "baobab": 0,
-  "flamboyant": 1628,
-  "eucalyptus": 2311,
-  "arbuste": 3579,
+  "flamboyant": 1635,
+  "eucalyptus": 2342,
+  "arbuste": 3659,
   "bougainvillier": 0
  },
- "dalles": 374,
- "octets_gz": 216819,
+ "dalles": 373,
+ "octets_gz": 243944,
  "parametres": {
   "SP_FOREST": 8,
   "P_VERGE": 1.7
  },
  "alignements": {
-  "cand": 22694,
-  "noverge": 1440,
-  "dedup": 1351,
-  "proba": 14328,
-  "put": 1861
+  "cand": 21813,
+  "noverge": 2243,
+  "dedup": 1278,
+  "proba": 13835,
+  "put": 1707
  }
 }

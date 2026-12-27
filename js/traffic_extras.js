@@ -41,7 +41,10 @@ export function install(T) {
     const p = this.player, R = 620, R2 = R*R, world = this.world, F = this.furn, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
     let np = 0, na = 0, nh = 0, nl = 0, nz = 0, ns = 0; this.lampIdx = []; const cols = [];
     const put = (mesh, i, x, y, z, sx, sy, sz, ry) => { E.set(0, ry, 0); Q.setFromEuler(E); V.set(x, y, z); S.set(sx, sy, sz); M.compose(V, Q, S); mesh.setMatrixAt(i, M); };
-    for (const s of this.g.signals) { if ((s.x - p.x)**2 + (s.z - p.z)**2 > R2) continue;
+    // seuls les N carrefours à feux les plus proches (N = prof.trafficLights, plafond 20 ; un carrefour = un groupe de nœuds voisins) sont dessinés ET actifs (les voitures ignorent les feux des autres, trop loin pour être vus)
+    const dG = new Map(); for (const s of this.g.signals) { const d = (s.x - p.x)**2 + (s.z - p.z)**2; if (d <= R2 && d < (dG.get(s.grp) ?? 1e18)) dG.set(s.grp, d); }   // un « feu » = un carrefour (groupe de nœuds voisins) ; on garde les N plus proches
+    const gk = new Set([...dG].sort((a, b) => a[1] - b[1]).slice(0, this.prof.trafficLights ?? 99).map(q => q[0])), near = this.g.signals.filter(s => gk.has(s.grp)); this.sigAct = new Set(near.map(s => s.node));
+    for (const s of near) {
       for (const a of s.approaches) { const T = a.T, ry = -Math.atan2(T[1], T[0]), Rn = [-T[1], T[0]], L = [T[1], -T[0]];     // R = right of travel, L = left
         const b0x = a.stop[0] + T[0]*1.2 + Rn[0]*2.5, b0z = a.stop[1] + T[1]*1.2 + Rn[1]*2.5;
         const bx = a.pole ? a.pole[0] : b0x, bz = a.pole ? a.pole[1] : b0z, extra = a.pole ? Math.hypot(bx - b0x, bz - b0z) : 0;   // a.pole : poteau repoussé hors de la chaussée (route large)

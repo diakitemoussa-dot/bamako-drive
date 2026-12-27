@@ -23,6 +23,9 @@ const log = (...a) => console.log(...a);
 // ---------- zones protégées (monuments et lieux célèbres : modèles faits à la main) ----------
 const main = fs.readFileSync(DD + '../js/main.js', 'utf8'), prot = []; { const re = /\{ name: '((?:[^'\\]|\\.)*)', x: (-?[\d.]+), z: (-?[\d.]+)/g; let m; const busy = /Grand March|Grande Mosqu|Cath|Gare de Bamako|CHU/;
   while ((m = re.exec(main))) prot.push([+m[2], +m[3], busy.test(m[1]) ? 70 : 170]); }
+// maj 2712 : emprises des bâtiments refaits à la main dans Blender (hôtels, institutions, banques, mémoriaux, Place de la Liberté…, cercles [x, z, r] exportés du .blend) :
+// aucun bâtiment générique ajouté / remplacé dedans (sinon des maisons OSM revenaient sous les monuments cuits par export_g, qui n'ont plus de toit dans les dalles)
+{ const zf = fileURLToPath(new URL('maj/prep/zones_protegees_maj2712.json', import.meta.url)); if (fs.existsSync(zf)) for (const z of JSON.parse(fs.readFileSync(zf, 'utf8')).zones) prot.push(z); }
 const protectedAt = (x, z) => prot.some(p => (x - p[0])**2 + (z - p[1])**2 < p[2]*p[2]);
 log('zones protégées :', prot.length);
 

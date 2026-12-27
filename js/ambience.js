@@ -28,8 +28,9 @@ export class CityAmbience {
     this.nextHorn = 2 + Math.random()*3; this.pickT = 0; this.t = 0; this.near = []; this.n120 = 0; this.avgV = 0;
     // ---- ambulance
     this.amb = null; this.nextAmb = 25 + Math.random()*25;
+    this.pnj = null;   // js/pnj_sons.js (s'il est actif) prend en charge les moteurs et les klaxons des véhicules : un moteur propre à chacun au lieu des 5 voix ci-dessus
   }
-  hush(on) { this.hushed = on; this.out.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, 0.08); }
+  hush(on) { this.hushed = on; this.out.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, 0.08); if (this.pnj) this.pnj.hush(on); }
   /** joueur -> source : d (m), pan -1 (gauche) .. 1 (droite), rv = vitesse radiale (m/s, positive si la source s'éloigne) */
   _rel(P, x, z, vx, vz) {
     const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1, ux = dx/d, uz = dz/d, rx = -Math.sin(P.yaw), rz = Math.cos(P.yaw);
@@ -51,6 +52,7 @@ export class CityAmbience {
     this.rumble.g.gain.setTargetAtTime(0.012 + 0.05*dens + 0.01*mv, t, 0.6); this.rumble.fl.frequency.setTargetAtTime(160 + 120*mv, t, 0.8); this.murmur.g.gain.setTargetAtTime(0.004 + 0.018*dens, t, 0.6);
     // 3) moteurs des voisins
     for (const v of this.voices) {
+      if (this.pnj && this.pnj.on) { if (v.ag) { v.g.gain.setTargetAtTime(0, t, 0.08); v.ag = null; } continue; }   // les moteurs sont ceux de js/pnj_sons.js
       const a = v.ag; if (!a || !a.piece) { v.g.gain.setTargetAtTime(0, t, 0.08); v.ag = null; continue; }
       const [lo, hi, br, vm] = ENG[a.kind] || ENG.sedan, R = this._rel(P, a.x, a.z, a.v*Math.cos(a.ang), a.v*Math.sin(a.ang));
       if (R.d > RANGE + 10) { v.g.gain.setTargetAtTime(0, t, 0.08); v.ag = null; continue; }
@@ -69,6 +71,7 @@ export class CityAmbience {
     this._ambulance(dt, P, t);
   }
   _honk(a, P) {
+    if (this.pnj && this.pnj.on && this.pnj.honk(a)) return;   // klaxon propre à ce véhicule (js/pnj_sons.js)
     const c = this.c, t0 = c.currentTime + 0.02, [f1, f2, dur, counts, vol0] = HORN[a.kind] || HORN.sedan, n = counts[(Math.random()*counts.length) | 0];
     const R = this._rel(P, a.x, a.z, a.v*Math.cos(a.ang), a.v*Math.sin(a.ang)), vol = 0.2*vol0*Math.pow(1/(1 + R.d/14), 1.2); if (vol < 0.004) return;
     const pan = c.createStereoPanner(); pan.pan.value = R.pan; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(900, 3600/(1 + R.d/70)); const g = c.createGain(); g.gain.value = 0.0001; pan.connect(lp); lp.connect(g); g.connect(this.out);

@@ -36,6 +36,13 @@ for (const t of man.tiles) {
   const road = (x, z) => { const ix = Math.floor(x - rx0), iz = Math.floor(z - rz0); if (ix < 0 || iz < 0 || ix >= rw || iz >= rh) return false; const k = iz * rw + ix; return ((rb[16 + (k >> 3)] >> (7 - (k & 7))) & 1) === 1; };
   for (let iz = 0; iz < H; iz++) for (let ix = 0; ix < W; ix++) { const k = iz * W + ix; if (!((bits[k >> 3] >> (7 - (k & 7))) & 1)) continue; if (road(X0 + (ix + 0.5) * CS, Z0 + (iz + 0.5) * CS)) { bits[k >> 3] &= ~(1 << (7 - (k & 7))); cleared++; } }
   console.log('cases effacées sur le goudron:', cleared); }
+// maj 2712b : obstacles posés SUR le goudron qui doivent bloquer quand même (barrières jersey du Monument de la Paix, poteaux des panneaux de direction) : data/objmask_extra.json
+if (fs.existsSync(D + 'objmask_extra.json')) { let ex = 0;
+  for (const [x1, z1, x2, z2, hw] of JSON.parse(fs.readFileSync(D + 'objmask_extra.json', 'utf8')).segments) {
+    const L = Math.hypot(x2 - x1, z2 - z1), ux = L > 1e-6 ? (x2 - x1) / L : 1, uz = L > 1e-6 ? (z2 - z1) / L : 0, n = Math.max(1, Math.ceil(L / 0.125)), m = Math.max(0, Math.ceil(hw / 0.125));
+    for (let k = 0; k <= n; k++) for (let j = -m; j <= m; j++) { const w = m ? j / m * hw : 0; mark(x1 + (x2 - x1) * k / n - uz * w, z1 + (z2 - z1) * k / n + ux * w); }
+    ex++; }
+  console.log('obstacles ajoutés (objmask_extra.json):', ex); }
 const hdr = Buffer.alloc(16); hdr.writeInt32LE(Math.round(X0), 0); hdr.writeInt32LE(Math.round(Z0), 4); hdr.writeInt32LE(W, 8); hdr.writeInt32LE(H, 12);
 const gz = zlib.gzipSync(Buffer.concat([hdr, Buffer.from(bits)]), { level: 9 }); fs.writeFileSync(D + 'objmask.bin.gz', gz);
 console.log('murs:', walls, '| cases:', marked, '| fichier', (gz.length / 1e6).toFixed(2), 'Mo');

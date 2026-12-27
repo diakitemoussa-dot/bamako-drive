@@ -1,0 +1,316 @@
+{
+  "source": {
+    "titre": "Apparence reelle des marques de stations-service de Bamako (phase de recherche, aucune modelisation)",
+    "date": "2026-12-23",
+    "methode": "Requete Overpass (amenity=fuel, bbox 12.50,-8.15,12.75,-7.85, tags name/brand/operator) + recherches web + examen visuel reel de 5 images publiques telechargees hors depot (scratchpad) : photo station Total 'KENIEBA' (financialafrik.com), image station NDC Energie (mobilityplaza.com), station Benin Petro (afrique-sur7.fr), TotalEnergies Polana Mozambique (fratmat.info), rendu 3D Oryx (ecofinagency.com).",
+    "osm_fuel_total_bbox": 319,
+    "osm_comptage_par_marque_approx": {
+      "Total/TotalEnergies": 48,
+      "Shell": 24,
+      "Oryx (Oryx, Orix, Station Oryx, ORYX Energies)": 16,
+      "Oilibya": 9,
+      "Somayaf": 9,
+      "Yara / Yara Oil": 15,
+      "Baraka Petroleum": 7,
+      "Dia Negoce": 5,
+      "Kondo": 5,
+      "Sodies": 5,
+      "Star / Star Oil": 4,
+      "Soyatt": 4,
+      "Kasse": 4,
+      "GYF (un tag operator OLA ENERGIE)": 3,
+      "autres independants nommes (Petro*, Songho, SMC, Cheick, Titi Oil, M'Baye Oil, ...)": "environ 20 a 25 noms differents, 1 a 2 stations chacun",
+      "sans nom ni marque": 144
+    },
+    "avertissement_osm": "Les tags OSM donnent le nom saisi par les contributeurs, pas forcement l'enseigne reellement visible aujourd'hui ni la couleur du batiment. 144 stations n'ont aucun tag nom/brand. Ne jamais deduire une couleur d'un tag OSM."
+  },
+  "contexte_marche_2025_2026": {
+    "etabli": [
+      "TotalEnergies a quitte le Mali en janvier 2025 (vente a Coly Energy Mali, filiale de Benin Petro) puis le reseau d'environ 80 stations (25-30 % du reseau national, ~1100 employes) a ete rachete en janvier 2026 par NDC Energie (Niangadou Distribution Company), annonce publique le 26 fevrier 2026. NDC n'avait avant que 4 stations, toutes a Bamako.",
+      "Oryx Energies a annonce le 29 octobre 2026 la vente de ses activites aval Mali / Cote d'Ivoire / Togo a Niangadou Distribution Compagnie SAU (NDC), sous reserve d'approbations reglementaires ; operations inchangees jusqu'a la conclusion. Marque apres vente : non precisee.",
+      "Shell : Vivo Energy Mali distribue les produits Shell (licencie) depuis decembre 2011 ; services cites : Shell Select (boutique), lavage auto, carte Lafia, Shell Helix. Nombre de stations au Mali non publie.",
+      "Pendant le blocus carburant de 2025, un article d'agence cite des stations Shell, Total et Star hors service au centre de Bamako (donc ces trois enseignes existent bien au centre-ville)."
+    ],
+    "inconnu_critique": "Aucune source trouvee ne dit si les anciennes stations Total/TotalEnergies de Bamako ont ete re-habillees (nouveau nom/logo/couleurs) par Coly Energy ou NDC Energie, ni quand. Un article de 2025 evoque seulement un changement de nom 'plus tard dans l'annee' sans confirmation. C'est LA verification terrain prioritaire : aujourd'hui les stations ex-Total portent-elles encore Total/TotalEnergies, un habillage NDC, ou un mix ?"
+  },
+  "marques": [
+    {
+      "id": "total_ex_total_ndc",
+      "nom_enseigne": "Total (ancien logo) / TotalEnergies (nouveau logo) ; reseau ex-Total desormais propriete de NDC Energie",
+      "variantes": [
+        "TOTAL (ancienne identite, logo rouge/orange/bleu) : celle qu'on voit encore sur la photo d'une station du reseau malien",
+        "TotalEnergies (identite 2021, logo 'T-E' degrade multicolore) : visible sur les stations rhabillees dans d'autres pays",
+        "Total Service, Station Total, 'Station Totale' : noms locaux saisis dans OSM",
+        "habillage NDC Energie possible sur les ex-Total (non confirme)"
+      ],
+      "statut_actuel_bamako": "Presence tres forte (~48 stations OSM, reseau n.1). Enseigne actuellement visible NON ETABLIE : mix probable ancien 'Total' et 'TotalEnergies', avec bascule possible vers NDC Energie depuis 2026.",
+      "couleurs": {
+        "ancienne_identite_total_observee_sur_photo": {
+          "bande_auvent": "#C03F30 (echantillon photo, rouge vif, biais lumiere)",
+          "structure_poteaux_fascia_auvent": "#867866 (taupe / gris-brun, echantillon photo)",
+          "dessous_auvent": "blanc cremeux a motif de feuilles/courbes gris pale (clair, retro-eclaire)",
+          "numeros_ilots": "carres rouges a coins arrondis, chiffre blanc",
+          "etiquettes_carburant": "vert + blanc (sans plomb, fleche) et jaune + blanc (gasoil), marque 'Excellium'",
+          "pompe": "corps blanc/creme, logo Total sur le flanc",
+          "uniformes_personnel": "polo et casquette rouges, pantalon sombre",
+          "boutique": "murs gris-brun (taupe) avec parapet blanc ; panneaux muraux orange et bleu"
+        },
+        "totalenergies_identite_2021": {
+          "logo": "rouge #FF0000, orange #FF7800, jaune #FFD700, vert clair #BEDD00, vert #5FD530, cyan #00C1CE, bleu #007EFF, violet #9B13D5 (valeurs TIERCES de brandcolorcode.com, non publiees officiellement par la marque ; le logo est un degrade continu)",
+          "texte_enseigne": "'TotalEnergies' en rouge (observe sur photo Mozambique)",
+          "bande_auvent": "mince bande rouge sur auvent blanc (observe sur photo Mozambique, pas Mali)",
+          "totem": "panneau blanc avec logo degrade et texte rouge, mat gris (observe Mozambique)"
+        }
+      },
+      "totem": {
+        "forme": "Ancienne identite : non visible sur la photo disponible. TotalEnergies (photo Mozambique, PAS Mali) : haut totem vertical rectangulaire, panneau blanc en tete avec logo + nom, puis panneaux gris (carburants, cartes de paiement, 'cafe bonjour', 'wash').",
+        "hauteur_m_approx": "6 a 8 (deduit de la photo Mozambique ; a mesurer)",
+        "texte": "TotalEnergies / carburants / Total Card / Visa-Mastercard / cafe bonjour / wash (Mozambique, indicatif seulement)"
+      },
+      "auvent": {
+        "forme": "Photo reseau malien (station 'KENIEBA', ancienne identite) : grand auvent plat a toit leger, poteaux et traverses rectangulaires gris-taupe, large fascia gris-taupe portant le NOM DE LA STATION en lettres blanches (ici 'KENIEBA'), deux grandes bandes rouges saillantes aux extremites du fascia, dessous blanc retro-eclaire ; numeros d'ilot sur les poteaux.",
+        "hauteur_m_approx": "5 a 5,5 (deduit : standard gabarit camion ; a verifier)",
+        "bandeau": "fascia gris-taupe + bande rouge ; nom de station local en blanc au centre"
+      },
+      "batiment_boutique": {
+        "forme": "Photo reseau malien : bloc bas a toit plat, parapet blanc, murs gris-taupe, large porte vitree sombre sous porche, facade laterale a panneaux colores (orange / bleu, visuels alimentaires), depot de bidons/futs rouges en arriere-plan.",
+        "boutique_enseigne": "'bonjour' / 'cafe bonjour' = enseigne de boutique/cafe du reseau Total ailleurs en Afrique (Mozambique). Presence a Bamako NON ETABLIE.",
+        "lavage": "'wash' sur totem Mozambique ; a Bamako non etabli"
+      },
+      "pompes": {
+        "type": "pompes fines blanches, 2 a 4 flexibles, ecran, logo Total sur le flanc, protegees par potelet/ilot ; poubelles rouges et grises type colonne sur l'ilot (photo Mali).",
+        "couleurs": "blanc/creme + accents rouges"
+      },
+      "elements_locaux": [
+        "Personnel en uniforme rouge",
+        "Futs/bidons rouges stockes pres de la boutique (photo Mali)",
+        "Aucune photo exploitable trouvee montrant murs, portails ou vendeurs d'attaya autour d'une Total de Bamako"
+      ],
+      "sources": [
+        {"url": "https://www.financialafrik.com/2026/02/25/marche-petrolier-malien-ndc-energie-prend-le-controle-de-lex-reseau-totalenergies/", "ce_qu_elle_etablit": "Rachat par NDC Energie de ~80 stations ex-TotalEnergies (janv. 2026, article 25 fev. 2026). Son image d'en-tete (fichier 'Capture-decran-2024-12-22') montre la station 'KENIEBA' a l'ancienne identite Total : decrite ci-dessus apres visualisation reelle. Lieu exact de la photo : non legende (Kenieba est une ville malienne, deduit)."},
+        {"url": "https://www.erpecnewslive.com/article/218368/all-change-for-totalenergies-in-mali", "ce_qu_elle_etablit": "Vente a Coly Energy janv. 2025 puis NDC Energie janv. 2026 ; pas d'info sur l'enseigne."},
+        {"url": "https://www.afrique-sur7.fr/hydrocarbures-benin-petro-gagne-du-terrain-au-mali", "ce_qu_elle_etablit": "Coly Energy/Benin Petro ont repris les stations ; aucune precision sur le rhabillage."},
+        {"url": "https://bamada.net/hydrocarbures-ndc-energie-reprend-lex-reseau-total-et-fait-entrer-le-secteur-petrolier-malien-dans-une-nouvelle-ere", "ce_qu_elle_etablit": "Calendrier de la reprise ; ne dit pas si le nom TotalEnergies reste."},
+        {"url": "https://www.fratmat.info/uploads/images/2025/01/30/227030.jpg", "ce_qu_elle_etablit": "Image TotalEnergies Polana (Mozambique, panneaux en portugais) : sert seulement a decrire la nouvelle charte TotalEnergies, PAS une station du Mali."},
+        {"url": "https://www.brandcolorcode.com/totalenergies", "ce_qu_elle_etablit": "Codes couleur tiers du logo TotalEnergies (non officiels)."},
+        {"url": "https://www.zw.totalenergies.com/consumer/service-stations/new-look", "ce_qu_elle_etablit": "La nouvelle conception TotalEnergies vise totem 'integre a l'environnement', espace chaleureux ; aucun code couleur."}
+      ],
+      "certitude": "mixte : etabli (changements de propriete ; aspect d'UNE station du reseau malien a l'ancienne identite d'apres photo vue) / deduit (hauteurs, generalisation a toutes les ex-Total) / inconnu (enseigne actuelle sur place a Bamako, totems)",
+      "a_verifier_sur_place": [
+        "Pour CHAQUE ex-Total : l'enseigne est-elle 'TOTAL', 'TotalEnergies', 'NDC Energie' ou autre ? logo avant/apres ?",
+        "Photo de face de l'auvent (fascia, bandes rouges, couleur poteaux : taupe ou blanc ?) et du dessous de l'auvent",
+        "Photo du totem/pylone en entier + panneau des prix (texte, couleurs, hauteur par comparaison avec une personne)",
+        "Boutique : nom/enseigne, couleurs de la facade, presence d'une boutique ou non, lavage",
+        "Pompes : face et flanc (logo, couleur, nombre de flexibles)",
+        "Murs/portails/clotures autour de la station, vendeurs d'attaya, motos, affiches, eclairage de nuit (couleur des tubes sous auvent, totem allume)"
+      ]
+    },
+    {
+      "id": "ndc_energie",
+      "nom_enseigne": "NDC Energie (logo 'N' stylise, texte 'NDC ENERGIE')",
+      "variantes": ["NDC Energie", "NDC Energies (graphie presse)"],
+      "statut_actuel_bamako": "4 stations en propre a Bamako avant 2026 (emplacements non publics) ; heritier des ~80 ex-Total depuis janv. 2026 et des stations Oryx si la vente d'oct. 2026 se conclut.",
+      "couleurs": {
+        "principale": "rouge vif (#BD2E2D echantillon photo drapeau)",
+        "secondaire": "anthracite / noir pour boutique et facade",
+        "texte": "blanc sur fond sombre ; 'NDC ENERGIE' en rouge sur facades sombres",
+        "auvent": "dessus gris moyen, large liseré rouge continu sous le bord, dessous blanc/lumineux retro-eclaire",
+        "bande": "liseré rouge fin le long du bord d'auvent",
+        "totem": "pylone etroit tout rouge avec logo 'N' blanc et blocs de prix lumineux",
+        "pompes": "colonnes rouges, cadres lumineux bleus sur colonnes d'auvent (observe)",
+        "batiment": "facade anthracite avec enseigne rouge 'NDC ENERGIE', mur rouge sur le bloc cote auvent, grandes vitrines"
+      },
+      "totem": {
+        "forme": "Pylone vertical etroit (largeur environ 1 m) rouge, logo 'N' en haut, bloc prix lumineux, enseigne boutique en bas (observe sur image)",
+        "hauteur_m_approx": "7 a 9 (deduit, a mesurer)",
+        "texte": "logo N + NDC + prix + 'LaPause'"
+      },
+      "auvent": {
+        "forme": "Auvent plat, bord mince, liseré rouge, logo 'N' orange-rouge dresse sur le toit, poteaux sombres, panneaux blancs lumineux aux numeros d'ilots (1, 3)",
+        "hauteur_m_approx": "5 (deduit)",
+        "bandeau": "texte 'NDC ENERGIE' rouge sur le fascia gauche + logo N sur le dessus"
+      },
+      "batiment_boutique": {
+        "forme": "Bloc bas a toit plat avec panneaux solaires inclines en toiture, facade anthracite, vitrines cadrees, enseigne 'LaPause' (blanc, avec pastille rouge) = boutique/restauration de convenance",
+        "boutique_enseigne": "LaPause"
+      },
+      "pompes": {"type": "colonnes rouges avec logo N blanc ; extincteurs rouges sur l'ilot", "couleurs": "rouge vif"},
+      "elements_locaux": [
+        "Drapeaux de bord de route aux couleurs NDC (rouge et blanc/bleu pale) sur mats",
+        "Presence de motos et pick-up blanc dans l'image, relief/collines en fond : lieu non legende, NON confirme comme Bamako"
+      ],
+      "sources": [
+        {"url": "https://www.mobilityplaza.com/news/44095", "ce_qu_elle_etablit": "Article sur la reprise ; son image d'en-tete (images/44095/699f7fb6d7d28.png) montre une station a l'enseigne 'NDC ENERGIE', 'LaPause', logo N. Image vue et decrite ; l'article ne la legende pas (lieu et date inconnus)."},
+        {"url": "https://www.financialafrik.com/2026/02/25/marche-petrolier-malien-ndc-energie-prend-le-controle-de-lex-reseau-totalenergies/", "ce_qu_elle_etablit": "Profil NDC : fondee en 2015, 4 stations a Bamako, plus de 200 camions-citernes."},
+        {"url": "https://www.aa.com.tr/en/africa/malian-company-acquires-former-totalenergies-operations/3839874", "ce_qu_elle_etablit": "Confirmation de la reprise (26 fev. 2026)."}
+      ],
+      "certitude": "etabli pour l'existence de la livree rouge/anthracite a partir de l'image ; deduit pour tout le reste ; inconnu pour la liste des stations NDC et ce qui est deja rhabille",
+      "a_verifier_sur_place": [
+        "Quelles stations de Bamako portent deja le logo NDC (les 4 historiques + eventuelles ex-Total) ?",
+        "Dimensions et forme exactes du pylone rouge ; le texte du logo ; la couleur reelle (rouge vs rouge-orange)",
+        "Boutique LaPause presente a Bamako ? panneaux solaires sur toit ?"
+      ]
+    },
+    {
+      "id": "shell_vivo_energy",
+      "nom_enseigne": "Shell (exploitee par Vivo Energy Mali, licencie Shell)",
+      "variantes": ["Shell", "Station Shell", "Shell Helix (huiles)", "Shell Select (boutique), Deli2go (non confirme au Mali)"],
+      "statut_actuel_bamako": "~24 stations OSM ; enseigne Shell inchangee au Mali (pas de rebranding trouve).",
+      "couleurs": {
+        "principale": "#FBCE07 (jaune Shell)",
+        "secondaire": "#DD1D21 (rouge Shell)",
+        "texte": "rouge #DD1D21 sur fond jaune/blanc ; noir ou blanc selon panneau",
+        "auvent": "blanc/gris clair avec bandes rouge et jaune (deduit de la charte generale, non verifie a Bamako)",
+        "bande": "jaune et rouge",
+        "totem": "coquille (pecten) jaune a contour rouge sur fond blanc",
+        "pompes": "blanc/gris avec liseré jaune-rouge au pied (observe photo Kenya)",
+        "note_codes": "Hex tiers concordants (designpieces.com, colorswall.com, madegooddesigns.com). Autres sources donnent #DA291C / #FFCD00 (Pantone 485 C / 116 C). Charte officielle Shell Brand Central non accessible (connexion requise)."
+      },
+      "totem": {
+        "forme": "Totem vertical avec pecten Shell en tete (coquille jaune/rouge) puis bloc prix ; modele exact de Bamako non vu.",
+        "hauteur_m_approx": "inconnu",
+        "texte": "Shell ; carburants ; Shell FuelSave (gamme Vivo Energy)"
+      },
+      "auvent": {
+        "forme": "inconnue pour Bamako ; modele Shell africain recent : auvent blanc/gris, pecten rouge et jaune.",
+        "hauteur_m_approx": "inconnu",
+        "bandeau": "inconnu"
+      },
+      "batiment_boutique": {"forme": "inconnue ; la page Vivo Mali cite Shell Select et car wash", "boutique_enseigne": "Shell Select (liste officielle Vivo Mali)"},
+      "pompes": {"type": "inconnu a Bamako ; photo Kenya : colonnes blanches avec bandeau jaune-rouge a la base et pecten", "couleurs": "blanc + jaune + rouge"},
+      "elements_locaux": ["Aucune photo d'une Shell de Bamako n'a pu etre trouvee et regardee."],
+      "sources": [
+        {"url": "https://www.vivoenergy.com/en/where-we-operate/mali", "ce_qu_elle_etablit": "Vivo Energy Mali = distributeur Shell depuis dec. 2011 ; Shell Select, lavage, carte Lafia, Shell Helix."},
+        {"url": "https://www.designpieces.com/palette/shell-color-palette-hex-and-rgb/", "ce_qu_elle_etablit": "Hex tiers #FBCE07 / #DD1D21."},
+        {"url": "https://www.vivoenergy.com/sites/vivo-energy-corp/files/Press%20Release%20Images/20260515_VEKenyaShellDennisPritt.jpg", "ce_qu_elle_etablit": "Photo (Kenya, pas Mali) : pompe Shell blanche, bande jaune-rouge a la base."}
+      ],
+      "certitude": "etabli pour la marque, l'operateur et les deux couleurs de charte ; inconnu pour toute la forme physique des stations de Bamako",
+      "a_verifier_sur_place": [
+        "Totem et auvent de plusieurs Shell de Bamako (anciennes vs recentes) ; certaines sont-elles a l'ancienne charte rouge/jaune sur fond blanc ?",
+        "Boutique Shell Select ou pas ; lavage ; couleurs du batiment",
+        "Hauteurs et dimensions, murs et portails, vue de nuit"
+      ]
+    },
+    {
+      "id": "oryx_energies",
+      "nom_enseigne": "Oryx Energies (logo : oryx stylise + fleche rouge-orange)",
+      "variantes": ["Oryx", "ORYX Energies", "Station Oryx", "Orix / ORIX (fautes dans OSM)", "ancien nom : Oryx / ex-groupe Oryx Oil ; boutiques 'OASIS'"],
+      "statut_actuel_bamako": "~16 stations OSM ; le site officiel liste a Bamako : ACI 2000, Badialan, Moribabougou, Faladie, GMS, Sebenicoro, Sotuba. Vente a NDC annoncee le 29/10/2026 ; l'enseigne apres vente est inconnue.",
+      "couleurs": {
+        "principale": "#E31837 (rouge-orange, couleur la plus utilisee dans le CSS du site officiel oryxenergies.com)",
+        "secondaire": "#1F1E21 (noir/anthracite, CSS du site officiel)",
+        "texte": "blanc sur fond noir/anthracite",
+        "auvent": "structure sombre (rendu officiel) avec texte ORYX blanc et fleche rouge-orange",
+        "bande": "rouge-orange, motifs inspires des pagnes africains (formulation presse)",
+        "totem": "pylone anthracite avec ORYX blanc + fleche rouge-orange, blocs de services rouges",
+        "pompes": "rouges (rendu 3D officiel)",
+        "note": "Ceci est la charte 2020 deployee de facon progressive jusque fin 2022 ; les stations maliennes de 2016 ont pu garder l'ancienne identite."
+      },
+      "totem": {
+        "forme": "Rendu 3D officiel (PAS photo, PAS Bamako) : pylone vertical anthracite, logo ORYX blanc avec fleche rouge-orange en tete, panneaux de prix, puis pavés rouges 'OASIS / Service / Car wash / ORYX Gas / Lubricants' ; banniere verticale rouge 'Welcome'.",
+        "hauteur_m_approx": "7 a 8 (deduit du rendu)",
+        "texte": "ORYX ; Super / Gasoil / Petrol prix ; OASIS ; Service ; Car wash ; ORYX Gas ; Lubricants ; Welcome"
+      },
+      "auvent": {
+        "forme": "Rendu 3D : auvent plat sombre, fascia noir avec ORYX blanc et fleche rouge-orange dressee, poteaux noirs, colonnes de pompes rouges dessous.",
+        "hauteur_m_approx": "5 (deduit)",
+        "bandeau": "noir, texte ORYX blanc"
+      },
+      "batiment_boutique": {"forme": "Rendu 3D : bloc bas avec accents rouges et enseigne 'OASIS', cabine de lavage/service rouge a cote", "boutique_enseigne": "OASIS"},
+      "pompes": {"type": "rouges, avec numero ORYX (rendu)", "couleurs": "rouge #E31837 environ"},
+      "elements_locaux": ["Aucune photo reelle d'une station Oryx de Bamako n'a pu etre trouvee ni regardee ; la version 2020 n'a peut-etre pas ete deployee partout au Mali."],
+      "sources": [
+        {"url": "https://www.oryxenergies.com/en/country/mali/fuel", "ce_qu_elle_etablit": "Page officielle Mali ; liste de stations de Bamako ; CSS contenant #E31837 et #1F1E21."},
+        {"url": "https://www.ecofinagency.com/finance/2207-41660-oryx-energies-service-stations-are-changing-and-that-launches-the-new-dynamic-of-the-group", "ce_qu_elle_etablit": "Nouvelle identite 2020 : blanc et rouge-orange sur fond noir, oryx en mouvement, motifs wax, boutiques OASIS, deploiement avril 2020 a fin 2022. Son image est un rendu 3D de la station type (regardee)."},
+        {"url": "https://www.hydrocarbonengineering.com/refining/29102026/oryx-energies-sells-downstream-business-to-niangadou-distribution-compagnie-sau/", "ce_qu_elle_etablit": "Vente a NDC (29/10/2026)."}
+      ],
+      "certitude": "etabli pour la charte couleurs generale ; deduit que les stations de Bamako recentes la suivent ; inconnu pour les formes reelles sur place",
+      "a_verifier_sur_place": [
+        "Chaque station Oryx de Bamako : ancienne identite (2016) ou nouvelle (noir/rouge) ?",
+        "Totem, auvent, boutique OASIS ou non, couleur des pompes, mur de cloture",
+        "Rhabillage NDC deja en cours ou non"
+      ]
+    },
+    {
+      "id": "ola_oilibya",
+      "nom_enseigne": "OLA Energy (ex Oilibya)",
+      "variantes": ["Oilibya", "OiLibya", "Station Oil Lybiya (OSM)", "Ola Energie"],
+      "statut_actuel_bamako": "~9 stations OSM etiquetees Oilibya, un tag operator 'OLA ENERGIE' ; marque devenue OLA Energy en oct. 2018. Presence reelle et enseigne actuelle au Mali non confirmees par une source.",
+      "couleurs": {
+        "principale": "bleu (code non trouve)",
+        "secondaire": "orange (code non trouve)",
+        "texte": "ligne blanche N-S dans le logo ; fond blanc",
+        "note": "Couleurs citees par la presse (bleu = excellence, orange = energie) ; aucun hex officiel trouve. Ancien logo Oilibya : non decrit par les sources lues."
+      },
+      "totem": {"forme": "inconnu", "hauteur_m_approx": "inconnu", "texte": "OLA Energy / logo en forme de carte d'Afrique"},
+      "auvent": {"forme": "inconnu", "hauteur_m_approx": "inconnu", "bandeau": "inconnu"},
+      "batiment_boutique": {"forme": "inconnu", "boutique_enseigne": "inconnu"},
+      "pompes": {"type": "inconnu", "couleurs": "inconnu"},
+      "elements_locaux": [],
+      "sources": [
+        {"url": "https://www.financialafrik.com/en/2018/10/23/the-oilibya-group-unveils-its-new-visual-identity-in-africa/", "ce_qu_elle_etablit": "Rebranding Oilibya -> OLA Energy, logo = carte de l'Afrique, bleu et orange, ligne blanche."}
+      ],
+      "certitude": "inconnu (sauf nom de marque et couleurs generales du logo)",
+      "a_verifier_sur_place": ["Existe-t-il encore des stations Oilibya/OLA a Bamako ? Sous quel nom ? Photos complete (auvent, totem, couleurs) avant toute modelisation"]
+    },
+    {
+      "id": "star_oil",
+      "nom_enseigne": "Star (Star Oil)",
+      "variantes": ["Star", "Station Star", "star"],
+      "statut_actuel_bamako": "Environ 4 stations OSM ; presence au centre de Bamako confirmee par un article d'agence sur le blocus 2025. Groupe Star Oil de Mauritanie (reprise d'Omega Petroleum au Senegal en 2023).",
+      "couleurs": {"principale": "inconnu", "secondaire": "inconnu", "texte": "inconnu", "auvent": "inconnu", "bande": "inconnu", "totem": "inconnu", "pompes": "inconnu"},
+      "totem": {"forme": "inconnu", "hauteur_m_approx": "inconnu", "texte": "Star / Star Oil"},
+      "auvent": {"forme": "inconnu", "hauteur_m_approx": "inconnu", "bandeau": "inconnu"},
+      "batiment_boutique": {"forme": "inconnu", "boutique_enseigne": "inconnu"},
+      "pompes": {"type": "inconnu", "couleurs": "inconnu"},
+      "elements_locaux": [],
+      "sources": [
+        {"url": "https://fr.allafrica.com/stories/202309210117.html", "ce_qu_elle_etablit": "Star Oil = groupe mauritanien, reseau de 42 stations au Senegal apres reprise d'Omega Petroleum."},
+        {"url": "https://www.erpecnewslive.com/article/218132/militants-block-fuel-imports-in-mali", "ce_qu_elle_etablit": "Article lie au blocus 2025 (la mention de stations Shell, Total et Star a Bamako vient d'un resume de recherche a re-verifier dans le texte)."}
+      ],
+      "certitude": "inconnu (existence etablie par resume de recherche ; apparence totalement inconnue)",
+      "a_verifier_sur_place": ["Tout : photos auvent, totem, logo, couleurs, boutique"]
+    },
+    {
+      "id": "independants_locaux",
+      "nom_enseigne": "Stations independantes / petites marques locales (Somayaf, Yara Oil, Dia Negoce, Kondo, Baraka Petroleum, Sodies, Soyatt, GYF, Kasse et Freres, Petro* ...)",
+      "variantes": ["Somayaf (~9 OSM)", "Yara / Yara Oil (~15)", "Baraka Petroleum (~7)", "Dia Negoce (~5)", "Kondo (~5)", "Sodies (~5)", "Soyatt (~4)", "Kasse (~4)", "GYF (~3)", "et ~20 autres noms"],
+      "statut_actuel_bamako": "Nombreuses petites stations (une centaine de lignes OSM sans marque nationale). Les noms sont des noms de societes ou de familles saisis a la main.",
+      "couleurs": {"principale": "inconnu", "secondaire": "inconnu", "texte": "inconnu", "auvent": "inconnu", "bande": "inconnu", "totem": "inconnu", "pompes": "inconnu"},
+      "totem": {"forme": "inconnu", "hauteur_m_approx": "inconnu", "texte": "nom local en peinture ou panneau"},
+      "auvent": {"forme": "souvent absent ou simple toit metallique (deduit, a confirmer)", "hauteur_m_approx": "inconnu", "bandeau": "inconnu"},
+      "batiment_boutique": {"forme": "inconnu", "boutique_enseigne": "inconnu"},
+      "pompes": {"type": "inconnu", "couleurs": "inconnu"},
+      "elements_locaux": [],
+      "sources": [{"url": "https://overpass-api.de/api/interpreter", "ce_qu_elle_etablit": "Noms/occurrences dans OSM seulement (requete amenity=fuel). Les recherches sur Somayaf et Star n'ont donne aucune information de marque ou d'apparence."}],
+      "certitude": "inconnu",
+      "a_verifier_sur_place": ["Pour chaque independante a modeliser : photo de face, couleurs murales, nom exact peint, logo, type de toit et de pompes. Sinon utiliser un modele neutre 'independante' sans logo invente."]
+    },
+    {
+      "id": "benin_petro_coly_transitoire",
+      "nom_enseigne": "Benin Petro / Coly Energy Mali (passage transitoire 2025)",
+      "variantes": ["bp (logo vert/bleu/rouge)", "Benin Petro Gaz"],
+      "statut_actuel_bamako": "Proprietaire du reseau ex-Total de janv. 2025 a janv. 2026 ; aucune station Benin Petro identifiee a Bamako. A ne PAS modeliser sans preuve.",
+      "couleurs": {
+        "observe_station_benin": "Photo d'une station Benin Petro (Benin, pas Mali, caption 'Une station de Benin Petro') : petit auvent blanc a bande verte et logo 'bp' sur fond bleu ; pompe blanche logo bp ; cabines et casiers de gaz peints en vert vif ; mosaique au sol.",
+        "hex": "inconnu (vert vif, bleu)"
+      },
+      "totem": {"forme": "inconnu", "hauteur_m_approx": "inconnu", "texte": "BENIN PETRO"},
+      "auvent": {"forme": "petit toit plat blanc sur un poteau (station benin, photo)", "hauteur_m_approx": "3", "bandeau": "bleu avec logo bp et nom, bande verte"},
+      "batiment_boutique": {"forme": "cabine verte", "boutique_enseigne": "Benin Petro Gaz (casiers de bouteilles)"},
+      "pompes": {"type": "blanche, logo bp", "couleurs": "blanc"},
+      "elements_locaux": [],
+      "sources": [{"url": "https://www.afrique-sur7.fr/wp-content/uploads/2025/01/Une-station-de-Benin-Petro.webp", "ce_qu_elle_etablit": "Image d'une station Benin Petro (Benin) regardee ; sert uniquement a eviter de confondre."}],
+      "certitude": "inconnu pour le Mali",
+      "a_verifier_sur_place": ["Existence d'enseignes Benin Petro/Coly sur d'anciennes Total a Bamako (probablement non)"]
+    }
+  ],
+  "remarques": {
+    "droits": "Point de vigilance juridique, a titre d'information seulement : reproduire fidelement les enseignes, logos et couleurs distinctives de marques deposees reelles dans un jeu releve de l'usage de marques ; l'acceptabilite depend du contexte (projet non commercial ou commercial, autorisation du titulaire). Aucune image protegee n'a ete copiee dans le depot ; seules des URL, descriptions et codes couleur y figurent.",
+    "images_consultees_hors_depot": "Fichiers telecharges uniquement dans le dossier scratchpad de la session, pour consultation visuelle ; non copies dans le depot.",
+    "limite_principale": "Aucune photographie reelle d'une station de Bamako (hors la station 'KENIEBA' du reseau malien) n'a pu etre trouvee ni regardee : Wikimedia Commons n'en contient pratiquement pas, Mapillary n'a pas ete exploite, les sites de marques ne montrent pas de photos de stations maliennes. Les formes (auvents, totems, hauteurs) pour Shell, Oryx, Star et independantes sont donc inconnues ou deduites des chartes d'autres pays.",
+    "charte_vs_terrain": "Les chartes (Shell, Oryx 2020, TotalEnergies 2021) ne sont pas forcement ce qui est construit a Bamako : stations anciennes non rhabillees, versions locales, propriete en cours de transfert vers NDC.",
+    "priorite_modelisation": "1) Ex-Total (n.1, ~48 stations) : decider entre 'Total ancien' et 'TotalEnergies' apres photos terrain ; 2) Shell ; 3) Oryx ; 4) NDC ; 5) un modele neutre sans logo pour les independantes.",
+    "mapillary_conseil": "Pour une fidelite maximale sans prendre de photo soi-meme : consulter Mapillary (couverture rue de Bamako) pour chaque station de data/stations_service.json, et noter couleurs/forme ; ne pas copier les images dans le depot."
+  }
+}

@@ -5,6 +5,7 @@ import { fmt } from './fare.js';
 import { react as say, reaction } from './voice.js';
 import { RING_R, STOP_V } from './taxi.js';
 import { SOTRAMA_CALLS } from './scenarios.js';
+import { arretsCourse } from './lignes.js';
 
 const CAP = 14, FARE = 250, N_STOPS = 4, WALK = 1.6;
 export const DOOR_CFG = { hx: 0.55, hz: 0.97, len: 1.3, py: 0.95, ph: 0.9, gy: 1.6, gh: 0.5 };
@@ -15,10 +16,12 @@ export class SotramaLine {
   constructor(E, pk) {
     this.E = E; this.p = E.player; this.pk = pk; this.pax = []; this.idx = 0; this.satisf = 100; this.earned = 0; this.walkers = []; this.phase = 'service'; this.angry = false; this.failed = false; this.t = 0;
     const lm = nearestLandmark(E, pk.x, pk.z), g = E.graph; this.stops = [{ name: lm ? lm.name : 'Arrêt', x: pk.x, z: pk.z, e: pk.e, i: pk.i }];
-    while (this.stops.length < N_STOPS) { const s = randomStop(E, this.stops.at(-1), 350, 800, this.stops); if (!s) break; this.stops.push(s); }
+    // vraie ligne OSM (pk.ligne, choisie par le cercle jaune) : 6 arrêts de la ligne dans l'ordre ; sinon (ou si trop court) arrêts tirés au hasard comme avant
+    let vraie = false; if (pk.ligne) { const st = arretsCourse(E, pk.ligne, pk.si, { x: pk.x, z: pk.z, e: pk.e, i: pk.i }); if (st.length >= 2) { this.stops = st; vraie = true; } }
+    while (!vraie && this.stops.length < N_STOPS) { const s = randomStop(E, this.stops.at(-1), 350, 800, this.stops); if (!s) break; this.stops.push(s); }
     if (this.stops.length < 2) { this.failed = true; return; }
     this.route = null; this.routeI = 0; this._arrive(true);
-    const last = this.stops.at(-1).name; E.ui.say('Le prentikai', SOTRAMA_CALLS[1].replace('{last}', last)); setTimeout(() => { if (this.E.ride === this) this.E.ui.hide(); }, 2600);
+    const last = vraie ? pk.ligne.vers : this.stops.at(-1).name; E.ui.say('Le prentikai', SOTRAMA_CALLS[1].replace('{last}', () => last));   // ligne OSM : on annonce le terminus de la ligne (pas le dernier arrêt de la course, pas de numéro) setTimeout(() => { if (this.E.ride === this) this.E.ui.hide(); }, 2600);
   }
   get door() { return this.E.door; }
   _doorXZ(r = 1.3) { const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + c*DOOR_X - s*r, p.z + s*DOOR_X + c*r]; }

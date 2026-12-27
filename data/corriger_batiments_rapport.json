@@ -1,33 +1,32 @@
 {
- "date": "2026-12-22T14:05:26.819Z",
+ "date": "2026-12-27T20:19:35.709Z",
  "stat": {
-  "remplace": 6019,
-  "remplaceEchec": 486,
-  "ajoutes": 3185,
+  "remplace": 5974,
+  "remplaceEchec": 462,
+  "ajoutes": 3163,
   "ajoutsRefuses": {
-   "zone protégée": 76,
-   "goudron / forme": 716,
-   "sol / dalle absente": 18,
-   "recouvre un bâtiment": 5,
-   "tablier": 1
+   "zone protégée": 108,
+   "goudron / forme": 711,
+   "recouvre un bâtiment": 6,
+   "tablier": 22
   },
-  "rehausse": 46,
-  "trisAvant": 64787,
-  "trisApres": 106345,
-  "hReels": 231,
-  "hEstimees": 3177,
-  "formesComplexes": 384,
+  "rehausse": 70,
+  "trisAvant": 64649,
+  "trisApres": 107429,
+  "hReels": 254,
+  "hEstimees": 3154,
+  "formesComplexes": 374,
   "doublons": 4
  },
  "decisions": {
-  "garde": 9915,
-  "remplace": 6505,
+  "garde": 9959,
+  "remplace": 6436,
   "rehausse": 0,
-  "protege": 1340,
-  "expliqueMal": 637
+  "protege": 1394,
+  "expliqueMal": 573
  },
- "aRehausser": 46,
- "dallesEcrites": 331,
- "octetsAvant": 11429822,
- "octetsApres": 11628881
+ "aRehausser": 70,
+ "dallesEcrites": 328,
+ "octetsAvant": 17364359,
+ "octetsApres": 17654237
 }

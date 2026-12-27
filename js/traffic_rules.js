@@ -40,9 +40,9 @@ export function installRules(T) {
     for (const pd of G ? list : this.peds) {
       if (pd.mode === 'off') continue; const dx = pd.x - ag.x, dz = pd.z - ag.z; if (dx*dx + dz*dz > (look + 6)**2) continue;
       const fwd = dx*c + dz*s, lat = -dx*s + dz*c; if (fwd < ag.len*0.5 || fwd > look) continue;
-      const wide = pd.mode === 'cross' || pd.mode === 'zcross' ? 3.2 : 1.6;   // un piéton qui traverse : on garde de la marge
+      const wide = pd.mode === 'cross' || pd.mode === 'zcross' ? 3.2 : (ag.kind === 'moto' ? 1.2 : 1.7) - ((ag._pedW || 0) > 10 ? 0.6 : 0);   // un piéton qui traverse : on garde de la marge ; un piéton qui marche au bord : demi-largeur du véhicule + 0,75 m (1,1 / 1,6 m si le véhicule attend depuis plus de 10 s)
       if (Math.abs(lat - ag.lat) > wide) continue;
-      const gp = fwd - ag.len*0.5 - 2.2; if (best === null || gp < best) best = gp;
+      const gp = fwd - ag.len*0.5 - 2.2; if (best === null || gp < best) { best = gp; ag._pedB = pd; }
     }
     return best;
   };
@@ -58,12 +58,12 @@ export function installRules(T) {
     return { gap: null, vcap: 3.5 + Math.max(0, line)*0.45 };                // cédez le passage : arrivée lente
   };
   /** une voie STOP / cédez-le-passage n'entre que si aucune voiture prioritaire n'arrive dans les prochaines secondes (l'exigence baisse avec l'attente) */
-  P.ruleClear = function (ag, A) {
+  P.ruleClear = function (ag, A, conn) {
     if (!this.edgeRule || A.edge === null || !this.edgeRule.has(A.edge)) return true;
     const waited = ag._rwP === A ? this.t - ag._rw0 : 0, horizon = waited > 10 ? 1.8 : waited > 5 ? 3.0 : 4.5; let blocked = false;
     for (const ei of this.g.inn.get(A.node) || []) {
       if (ei === A.edge || this.edgeRule.has(ei) || blocked) continue; const Q = this.pieces.get('e' + ei); if (!Q) continue;   // les autres voies à STOP ne se bloquent pas entre elles
-      for (const o of Q.agents) { const d = Q.b - o.s; if (d < 38 && o.v > 0.8 && d/Math.max(o.v, 1.5) < horizon) { blocked = true; break; } }
+      for (const o of Q.agents) { const d = Q.b - o.s; if (d < 38 && o.v > 0.8 && d/Math.max(o.v, 1.5) < horizon && (!conn || !o.next[0] || o.next[0].edge !== null || this.conflict(conn, o.next[0]))) { blocked = true; break; } }   // seulement si le prioritaire croise notre mouvement
     }
     const p = this.player; if (!blocked && p && p.speed > 1) { const nd = this.g.nodes[A.node]; if (nd) { const d = Math.hypot(p.x - nd[0], p.z - nd[1]); if (d < 38 && d/p.speed < horizon) blocked = true; } }   // le joueur arrive aussi
     if (blocked) { if (ag._rwP !== A) { ag._rwP = A; ag._rw0 = this.t; } return false; }

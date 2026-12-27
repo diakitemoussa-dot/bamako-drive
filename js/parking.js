@@ -8,6 +8,14 @@ import { CarMesh, BODY_COLORS } from './vehicles.js';
 // zones en coordonnées du jeu (x = x Blender, z = -y Blender) ; ring = contour dans l'ordre
 export const PARKINGS = [
   { name: 'Parking', fill: 0.55, ring: [[768.3, 172.9], [763.0, 160.2], [760.1, 153.1], [748.1, 124.5], [738.5, 101.2], [735.8, 95.5], [730.1, 81.1], [725.8, 81.4], [706.6, 89.2], [730.3, 133.4], [738.3, 147.6], [742.2, 154.2], [744.5, 158.4], [762.4, 190.5], [774.9, 212.8], [783.6, 228.4], [801.1, 259.5], [817.0, 288.6], [833.4, 318.4], [835.2, 320.5], [833.5, 321.0], [844.3, 315.4], [843.3, 313.5], [832.6, 292.8], [828.3, 284.5], [814.3, 260.3], [810.6, 253.9], [798.7, 231.8], [790.7, 217.2], [782.1, 201.0], [779.1, 195.1]] },
+  { name: 'Parking Mémorial Modibo Keïta', fill: 0.55, ring: [[-711.5, 918.0], [-711.5, 934.0], [-704.5, 934.0], [-704.5, 918.0]] },   // maj 2712 : Parking_Memorial (Blender)
+  { name: 'Parking Pyramide du Souvenir', fill: 0.55, ring: [[832.0, 403.5], [842.1, 424.7], [852.1, 420.0], [842.0, 398.7]] },   // maj 2712 : Parking_Pyramide_Bat
+  { name: 'Parking Assemblée Nationale ouest', fill: 0.55, ring: [[986.5, -1008.0], [1002.5, -1008.0], [1002.5, -1024.0], [986.5, -1024.0]] },   // maj 2712 : Parking_Assemblee_Bat
+  { name: 'Parking Assemblée Nationale est', fill: 0.55, ring: [[1009.5, -1008.0], [1025.5, -1008.0], [1025.5, -1024.0], [1009.5, -1024.0]] },   // maj 2712 : Parking_Assemblee_Bat
+  { name: 'Parking Mairie du District', fill: 0.55, ring: [[167.9, -929.5], [175.6, -949.0], [160.7, -954.9], [153.0, -935.3]] },   // maj 2712 : Parking_Mairie_District_Bat
+  { name: 'Parking Ecobank', fill: 0.55, traits: false, ring: [[-226.3, 352.8], [-226.8, 352.7], [-237.9, 330.5], [-241.7, 321.8], [-243.0, 320.2], [-247.5, 311.1], [-203.3, 266.7], [-182.0, 308.0], [-182.0, 316.6]] },   // maj 2712 : tools/maj/batiments/ecobank/eco_site_info.json
+  { name: 'Parking BDM', fill: 0.55, traits: false, ring: [[570.2, 1.8], [556.8, -25.1], [561.4, -27.4], [574.8, -0.4]] },   // maj 2712 : tools/maj/batiments/bdm/bdm_site_info.json
+  { name: 'Parking BIM', fill: 0.55, traits: false, ring: [[-281.4, 165.2], [-308.4, 115.0], [-291.2, 105.8], [-264.2, 156.0]] },   // maj 2712 : tools/maj/batiments/bim/bim_site_info.json
 ];
 const KINDS = [['sedan', 0.45], ['suv', 0.22], ['pickup', 0.1], ['taxi', 0.18], ['sotrama', 0.05]];
 const BAY_W = 2.6, BAY_D = 5.2, AISLE = 6.0;   // largeur d'une place, profondeur, largeur de l'allée
@@ -62,7 +70,7 @@ export class Parking {
   }
   _build(Zn) {
     const cols = this.world.parkCols; let n = 0;
-    this._lines(Zn);
+    if (Zn.Z.traits !== false) this._lines(Zn);   // maj 2712 : traits: false = places déjà peintes dans le modèle Blender (pas de double marquage)
     for (const s of Zn.cars) {
       const kind = this._kind(s.r2), K = this.models.kinds[kind]; if (!K) continue;
       // la voiture (rectangle longueur x largeur + 15 cm) doit tenir entièrement dans le contour du parking : sinon on la rapproche de l'allée, sinon on la retire
