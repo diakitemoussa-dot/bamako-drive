@@ -112,7 +112,7 @@ export class StreetProps {
         this._billboard(put, x, gy + 4.6, z, face, 6, 3, (hash(id, k, 3)*16) | 0, 4.6, gy); }
       // portiques au-dessus de la chaussée (grands axes) : publicitaires ou de direction, comme sur les photos de Bamako
       if (rk >= 3) for (let k = 0, s = Pc.a + 50 + hash(id, 70)*60; s < Pc.b - 30; s += 260, k++) { const h0 = hash(id, k, 71); if (h0 > 0.5) continue; const qd = Pc.at(s); if ((qd.x - px)**2 + (qd.z - pz)**2 > R2) continue;
-        this._gantry(put, qd, h0 < 0.25 ? 'ad' : 'dir', id*7 + k); }
+        if (h0 >= 0.25) continue; this._gantry(put, qd, 'ad', id*7 + k); }   // maj 2712b : plus de portiques de direction inventés (vrais panneaux Dir_* du modèle, data/panneaux.glb) ; portiques publicitaires gardés
       // petits panneaux (3 x 1,5 m) dans les rues ordinaires
       if (rk < 2) for (let k = 0, s = Pc.a + 20; s < Pc.b - 15; s += 150, k++) { if (hash(id, k, 60) > 0.25) continue; const qd = Pc.at(s); if ((qd.x - px)**2 + (qd.z - pz)**2 > R2) continue;
         const o = T._curbOff(qd, side); const off = (o !== null ? o : side*5) + side*1.6, x = qd.x + Math.sin(qd.ang)*off, z = qd.z - Math.cos(qd.ang)*off;

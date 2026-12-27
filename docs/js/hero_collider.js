@@ -56,7 +56,7 @@ export class HeroCollider {
   _wall(x, z, y, onDeck) {
     if (onDeck) return false; const w = this.c.world, kb = w.kerbs, r = WALL_R;
     if (w.solid(x, z) && w.deckAt(x, z, y, 1.6) === null) return true;
-    if (kb && y < 2.6 && (kb.big(x, z) || kb.big(x + r, z) || kb.big(x - r, z) || kb.big(x, z + r) || kb.big(x, z - r))) return true;
+    if (kb && y - (w.groundBase(x, z) ?? 0) < 2.6 && (kb.big(x, z) || kb.big(x + r, z) || kb.big(x - r, z) || kb.big(x, z + r) || kb.big(x, z - r))) return true;
     return false;
   }
   /** case praticable : sol présent, marche d'au plus STEP, pas de chute > FALL_MAX, pas de mur */

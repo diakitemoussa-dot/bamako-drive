@@ -90,5 +90,6 @@ export class Atmosphere {
     this.moonSprite.position.copy(focus).addScaledVector(this.sunDir, -3600); this.moonSprite.material.opacity = (this.sunDir.y < 0.02 ? 1 : 0)*smooth(0.35, 0.9, night);
     this.sky.position.copy(focus);
     if (this.explore) { if (!this.exSky) this._buildExSky(); this.exSky.visible = true; this.sky.visible = false; this.exSky.position.copy(focus); this._exSkyUpdate(se, night); } else if (this.exSky && this.exSky.visible) { this.exSky.visible = false; this.sky.visible = true; }
+    if (this.meteo) this.meteo.apply(dt);   // météo (js/meteo.js) : se superpose aux valeurs ci-dessus ; « dégagé » = ne modifie rien
   }
 }

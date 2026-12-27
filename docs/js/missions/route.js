@@ -49,7 +49,7 @@ export function pointAhead(r, i, ahead) {
 // ---------- aides partagées par les missions ----------
 const rightOf = h => [-Math.sin(h), Math.cos(h)];
 /** voie roulable la plus proche (rang ≥ 1, niveau sol, hors pont) */
-export function laneNear(g, x, z, maxD = 60) { return g.nearest(x, z, maxD, e => e.rank >= 1 && e.level === 0 && !e.bridge); }
+export function laneNear(g, x, z, maxD = 60) { return g.nearest(x, z, maxD, e => e.rank >= 1 && e.level === 0 && !e.bridge && !e.noCar && !e.spotBad); }
 /** point d'arrêt sur la voie (e,i) décalé de `off` m vers le bord droit */
 export function stopPoint(g, e, i, off = 1.6) { const h = g.heading(e, i), [rx, rz] = rightOf(h); return { x: g.px(e, i) + rx*off, z: g.pz(e, i) + rz*off, e, i }; }
 export const nearestLandmark = (E, x, z) => { let b = null, bd = 450*450; for (const l of E.landmarks) { const d = (l.x - x)**2 + (l.z - z)**2; if (d < bd) { bd = d; b = l; } } return b; };
@@ -59,7 +59,7 @@ export function planTrip(E, p, minD, maxD, minLen = 400) {
   const g = E.graph, n0 = laneNear(g, p.x, p.z); if (!n0) return null;
   const lm = E.landmarks.map(l => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) })).filter(o => o.d > minD && o.d < maxD).sort(() => Math.random() - 0.5);
   for (const { l } of lm) {
-    const n1 = g.nearest(l.x, l.z, 120, e => e.rank >= 1 && e.level === 0 && !e.bridge && e.len > 25); if (!n1) continue;
+    const n1 = g.nearest(l.x, l.z, 120, e => e.rank >= 1 && e.level === 0 && !e.bridge && e.len > 25 && !e.noCar && !e.spotBad); if (!n1) continue;
     const route = findRoute(g, n0.edge, n0.i, n1.edge, n1.i); if (!route || route.len < minLen) continue;
     return { dest: { name: l.name, ...stopPoint(g, n1.edge, n1.i) }, route };
   }
@@ -69,7 +69,7 @@ export function planTrip(E, p, minD, maxD, minLen = 400) {
 export function randomStop(E, from, minD, maxD, avoid = []) {
   const g = E.graph;
   for (let k = 0; k < 80; k++) {
-    const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.noCar || e.level !== 0 || e.bridge || e.len < 40) continue;
+    const e = g.edges[(Math.random()*g.edges.length) | 0]; if (e.rank < 1 || e.noCar || e.spotBad || e.level !== 0 || e.bridge || e.len < 40) continue;
     const i = Math.min(e.n - 3, Math.max(2, (e.n*(0.3 + Math.random()*0.4)) | 0)), x = g.px(e, i), z = g.pz(e, i), d = Math.hypot(x - from.x, z - from.z); if (d < minD || d > maxD) continue;
     if (avoid.some(a => Math.hypot(a.x - x, a.z - z) < 120)) continue; const lm = nearestLandmark(E, x, z);
     return { name: lm ? lm.name : 'Arrêt', ...stopPoint(g, e, i) };

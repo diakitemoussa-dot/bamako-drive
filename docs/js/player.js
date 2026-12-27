@@ -30,7 +30,7 @@ export class Player {
       S.hv += ((-Math.abs(tp)*0.6 - S.h)*85 - S.hv*12)*h; S.h = cl(S.h + S.hv*h, 0.08); }
     this.car.parts.rotation.set(S.r, 0, S.p); this.car.parts.position.y = S.h;
   }
-  _surfaceMu() { return this.onRoad ? 1.0 : 0.72; }
+  _surfaceMu() { return (this.onRoad ? 1.0 : 0.72)*(this.world.gripK || 1); }   // gripK : adhérence selon la météo (js/meteo.js, GRIP_PLUIE / GRIP_ORAGE) ; 1 = sec
   _step(dt, inp, traffic) {
     const P = this.P, fx = Math.cos(this.yaw), fz = Math.sin(this.yaw), rx = -Math.sin(this.yaw), rz = Math.cos(this.yaw);
     let vf = this.vx*fx + this.vz*fz, vr = this.vx*rx + this.vz*rz; const mu = this._surfaceMu()*P.grip;
@@ -82,7 +82,7 @@ export class Player {
       if (g2 !== null && g2 < this.y - 2.0 && w.tileAt(px, pz)) return true;
     }
     // gros objets (murs, clôtures, piliers : masque 0,5 m de data/objmask.bin.gz) : un point de la voiture ne peut pas ENTRER dans une case occupée (s'il y était déjà, il peut en sortir) ; pas sur un pont
-    const kb = w.kerbs; if (kb && kb.o && this.y < 2.6 && !this.onDeck && this._ox !== undefined) {
+    const kb = w.kerbs; if (kb && kb.o && this.y - (w.groundBase(this.x, this.z) ?? 0) < 2.6 && !this.onDeck && this._ox !== undefined) {   // maj 2712 : hauteur depuis le sol (relief : y absolu > 2,6 partout, les murs ne bloquaient plus)
       const mx = this.x - this._ox, mz = this.z - this._oz;
       for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const px = this.x + f[0]*hl*a + r[0]*hw*b, pz = this.z + f[1]*hl*a + r[1]*hw*b;

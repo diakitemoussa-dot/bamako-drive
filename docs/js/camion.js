@@ -16,9 +16,9 @@ const WOOD = [0.42, 0.28, 0.15], TARP = [0.17, 0.33, 0.21], ROPE = [0.78, 0.7, 0
 export const WHEEL_R = 0.5;
 
 export function buildCamion() {
-  const sets = { body: [], detail: [], trf: [], solo: [], steer: [], roofl: [], glass: [], front: [], rear: [] };
+  const sets = { body: [], detail: [], trf: [], solo: [], steer: [], roofl: [], wip: [], glass: [], front: [], rear: [] };
   const put = (set, g, col) => { if (g.index) g = g.toNonIndexed(); for (const a of ['uv', 'uv1', 'uv2']) if (g.attributes[a]) g.deleteAttribute(a); if (!g.attributes.normal) g.computeVertexNormals();
-    if (set === 'detail' || set === 'trf' || set === 'solo' || set === 'steer' || set === 'roofl') { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+    if (set === 'detail' || set === 'trf' || set === 'solo' || set === 'steer' || set === 'roofl' || set === 'wip') { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i = 0; i < n; i++) c.set(col, i*3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
     sets[set].push(g); };
   const quad = (set, col, a, b, c, d) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); put(set, g, col); };   // face simple (sens des sommets : normale vers l'extérieur)
   const box = (set, col, sx, sy, sz, x, y, z, rz = 0, ry = 0) => { const g = new THREE.BoxGeometry(sx, sy, sz); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); put(set, g, col); };
@@ -79,7 +79,7 @@ export function buildCamion() {
     quad(set, GL, [1.4, BELT, -ZG], [1.4, 2.38, -ZG], [2.3, 2.38, -ZG], [2.3, BELT, -ZG]);               // vitre côté -z (conducteur)
   }
   const wp = (t, z) => [2.5 - 0.12*t + 0.03, BELT + 0.6*t + 0.006, z];
-  tube('detail', DARK, 0.012, wp(0.05, -0.3), wp(0.66, -0.8), 4); tube('detail', DARK, 0.012, wp(0.05, 0.5), wp(0.66, 0.0), 4);   // essuie-glaces
+  tube('wip', DARK, 0.012, wp(0.05, -0.3), wp(0.66, -0.8), 4); tube('wip', DARK, 0.012, wp(0.05, 0.5), wp(0.66, 0.0), 4);   // essuie-glaces (maillage à part : masqués en vue cabine, js/cockpit.js a les siens qui balaient)
   for (const s of [-1, 1]) {
     box('detail', DARK, 0.012, 0.7, 0.03, 1.5, 1.42, 1.06*s); box('detail', DARK, 0.1, 0.03, 0.03, 1.64, 1.68, 1.07*s);   // joint et poignée de portière
     box('detail', STEEL, 0.5, 0.05, 0.16, 1.85, 0.97, 1.12*s);                                    // marchepied
@@ -129,8 +129,8 @@ export function buildCamion() {
   for (let i = 0; i < 2; i++) box('detail', i ? SACK2 : SACK1, 0.78, 0.34, 0.5, -1.2 + i*1.6, 3.5, (i - 0.5)*0.3, 0, 0.25*(i ? 1 : -1));   // deux sacs attachés sur le dessus
 
   const mg = (a) => mergeGeometries(a), out = { body: mg(sets.body), front: mg(sets.front), rear: mg(sets.rear), glass: mg(sets.glass) };
-  out.detail = mg([...sets.detail, ...sets.trf, ...sets.roofl]);       // trafic / camions garés : vitres sombres opaques, pas d'intérieur
-  out.detailSolo = mg([...sets.detail, ...sets.solo]); out.drvGeo = mg(sets.roofl);   // feux de gabarit du toit : maillage à part, masqué en vue cabine (le pavillon est coupé)
+  out.detail = mg([...sets.detail, ...sets.trf, ...sets.roofl, ...sets.wip]);       // trafic / camions garés : vitres sombres opaques, pas d'intérieur
+  out.detailSolo = mg(sets.detail); out.drvGeo = mg([...sets.roofl, ...sets.solo, ...sets.wip]);   // en vue cabine l'intérieur de la caisse (plancher, planche, sièges), les feux de toit et les essuie-glaces sont masqués : js/cockpit.js reconstruit l'habitacle   // feux de gabarit du toit : maillage à part, masqué en vue cabine (le pavillon est coupé)
   { const sg = mg(sets.steer); sg.translate(-SW[0], -SW[1], -SW[2]); out.steer = { geo: sg, pos: SW, axis: [-0.62, 0.78, 0], gain: 7 }; }   // gain : rotation du volant (rad) pour 1 rad de braquage des roues   // voiture du joueur : intérieur visible à travers la vitre translucide (glass)
   for (const k of ['body', 'front', 'rear', 'glass']) out[k].deleteAttribute('color');
   // roue : pneu, jante, moyeu et croisillon sombre (pour voir tourner la roue)

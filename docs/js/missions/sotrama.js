@@ -5,6 +5,7 @@ import { fmt } from './fare.js';
 import { react as say, reaction } from './voice.js';
 import { RING_R, STOP_V } from './taxi.js';
 import { SOTRAMA_CALLS } from './scenarios.js';
+import { arretsCourse } from './lignes.js';
 
 const CAP = 14, FARE = 250, N_STOPS = 4, WALK = 1.6;
 export const DOOR_CFG = { hx: 0.55, hz: 0.97, len: 1.3, py: 0.95, ph: 0.9, gy: 1.6, gh: 0.5 };
@@ -15,10 +16,12 @@ export class SotramaLine {
   constructor(E, pk) {
     this.E = E; this.p = E.player; this.pk = pk; this.pax = []; this.idx = 0; this.satisf = 100; this.earned = 0; this.walkers = []; this.phase = 'service'; this.angry = false; this.failed = false; this.t = 0;
     const lm = nearestLandmark(E, pk.x, pk.z), g = E.graph; this.stops = [{ name: lm ? lm.name : 'Arrêt', x: pk.x, z: pk.z, e: pk.e, i: pk.i }];
-    while (this.stops.length < N_STOPS) { const s = randomStop(E, this.stops.at(-1), 350, 800, this.stops); if (!s) break; this.stops.push(s); }
+    // vraie ligne OSM (pk.ligne, choisie par le cercle jaune) : 6 arrêts de la ligne dans l'ordre ; sinon (ou si trop court) arrêts tirés au hasard comme avant
+    let vraie = false; if (pk.ligne) { const st = arretsCourse(E, pk.ligne, pk.si, { x: pk.x, z: pk.z, e: pk.e, i: pk.i }); if (st.length >= 2) { this.stops = st; vraie = true; } }
+    while (!vraie && this.stops.length < N_STOPS) { const s = randomStop(E, this.stops.at(-1), 350, 800, this.stops); if (!s) break; this.stops.push(s); }
     if (this.stops.length < 2) { this.failed = true; return; }
     this.route = null; this.routeI = 0; this._arrive(true);
-    const last = this.stops.at(-1).name; E.ui.say('Le prentikai', SOTRAMA_CALLS[1].replace('{last}', last)); setTimeout(() => { if (this.E.ride === this) this.E.ui.hide(); }, 2600);
+    const last = vraie ? pk.ligne.vers : this.stops.at(-1).name; E.ui.say('Le prentikai', SOTRAMA_CALLS[1].replace('{last}', () => last));   // ligne OSM : on annonce le terminus de la ligne (pas le dernier arrêt de la course, pas de numéro) setTimeout(() => { if (this.E.ride === this) this.E.ui.hide(); }, 2600);
   }
   get door() { return this.E.door; }
   _doorXZ(r = 1.3) { const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + c*DOOR_X - s*r, p.z + s*DOOR_X + c*r]; }
@@ -29,7 +32,7 @@ export class SotramaLine {
     const E = this.E, k = this.idx, last = k === this.stops.length - 1; this.phase = 'service'; this.t = 0;
     const out = this.pax.filter(d => d === k || last || this.angry).length; this.pax = this.pax.filter(d => !(d === k || last || this.angry));
     let board = 0; if (!last && !this.angry) { board = first ? this.pk.items.filter(f => f instanceof Figure).length : 2 + ((Math.random()*4) | 0); board = Math.min(board, CAP - this.pax.length); }
-    this.sIn = board; this.sOut = out; this.spawnT = 0; this.outLeft = out; this.boarders = [];
+    this.sIn = board; this.sOut = out; this.spawnT = 0; this.outLeft = out; this.boarders = []; this.leaving = E.cab ? E.cab.list.filter(e => e.d === k || last || this.angry) : [];   // passagers assis qui descendent à cet arrêt (ils sortent un par un)
     if (first) { this.boarders = this.pk.items.filter(f => f instanceof Figure).slice(0, board); for (const f of this.pk.items) if (!this.boarders.includes(f)) f.dispose(); this.pk.items = []; }
     else for (let i = 0; i < board; i++) { const f = new Figure(Math.random() < 0.5); const s = this.stops[k], h = E.graph.heading(s.e, s.i), r = [-Math.sin(h), Math.cos(h)]; f.place(s.x + r[0]*2.2 + Math.cos(h)*(i - board/2)*1.1, this.p.y, s.z + r[1]*2.2 + Math.sin(h)*(i - board/2)*1.1); E.scene.add(f.root); this.boarders.push(f); }
     this.boarders.forEach(f => { f.root.position.y = this.p.y; });
@@ -40,11 +43,11 @@ export class SotramaLine {
     const door = this.door;
     if (this.waitOpen) { if (!door.open) return; this.waitOpen = false; this.boarders.forEach(f => this.walkers.push({ f, wp: [this._doorXZ(1.0)], kind: 'in' })); }
     this.spawnT -= dt;
-    if (this.outLeft > 0 && this.spawnT <= 0) { this.spawnT = 0.45; this.outLeft--; const f = new Figure(Math.random() < 0.5), d = this._doorXZ(0.9); f.place(d[0], this.p.y, d[1]); this.E.scene.add(f.root); const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = (Math.random() - 0.5)*5;
+    if (this.outLeft > 0 && this.spawnT <= 0) { this.spawnT = 0.45; this.outLeft--; const e = this.leaving && this.leaving.pop(); if (e) this.E.cab.remove(e); const f = e ? e.fig : new Figure(Math.random() < 0.5), d = this._doorXZ(0.9); f.place(d[0], this.p.y, d[1]); this.E.scene.add(f.root); const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw), a = (Math.random() - 0.5)*5;
       this.walkers.push({ f, wp: [this._doorXZ(2.8), [p.x + c*(-2 + a) - s*5.5, p.z + s*(-2 + a) + c*5.5]], kind: 'out' }); }
     for (let k = this.walkers.length - 1; k >= 0; k--) {
       const w = this.walkers[k], pos = w.f.root.position, [tx, tz] = w.wp[0], dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
-      if (d < 0.15) { w.wp.shift(); if (!w.wp.length) { if (w.kind === 'in') { this.pax.push(this.idx + 1 + ((Math.random()*(this.stops.length - 1 - this.idx)) | 0)); this.earned += FARE; this.E.ui.setCash(this.E.ui.cash + FARE); } w.f.dispose(); this.walkers.splice(k, 1); } continue; }
+      if (d < 0.15) { w.wp.shift(); if (!w.wp.length) { if (w.kind === 'in') { this.pax.push(this.idx + 1 + ((Math.random()*(this.stops.length - 1 - this.idx)) | 0)); this.earned += FARE; this.E.ui.setCash(this.E.ui.cash + FARE); if (this.E.cab && this.E.cab.board(w.f, Math.random() < 0.2 ? ['front', 'bench'] : ['bench', 'front'], this.pax.at(-1))) { this.walkers.splice(k, 1); continue; } } w.f.dispose(); this.walkers.splice(k, 1); } continue; }
       const st = Math.min(d, WALK*dt); pos.x += dx/d*st; pos.z += dz/d*st; w.f.face(Math.atan2(dz, dx)); w.f.animate(dt, true, false); this._ground(w.f);
     }
     if (!this.walkers.length && this.outLeft <= 0 && door.open) door.target = 0;

@@ -1,0 +1,5 @@
+[
+  { "id": 6088, "niveau": 1, "debut": [-423, 1187], "fin": [-546, 1158], "sansGoudron": { "de": [-357, 1166], "a": [-410, 1144], "points": "18/40" }, "raison": "bretelle (boucle) près du pont Fahd, route absente du modèle : terrain nu à 7,6-8,5 m, sous un autre tablier" },
+  { "id": 6089, "niveau": 1, "debut": [-424, 1183], "fin": [-547, 1162], "sansGoudron": { "de": [-397, 1172], "a": [-408, 1146], "points": "17/40" }, "raison": "même bretelle, autre voie" },
+  { "id": 6093, "niveau": 1, "debut": [-711, 997], "fin": [-555, 1212], "sansGoudron": { "de": [-680, 1036], "a": [-633, 1102], "points": "9/27" }, "raison": "rampe étroite : la voie 1 sort du goudron (la voie 0, arête 6092, est sur la route)" }
+]

@@ -85,7 +85,7 @@ export class OnFoot {
   _sync() { if (!this.hm || !this.pd) return; const r = this.hm.root; r.position.set(this.x, this.y, this.z); r.rotation.y = Math.PI/2 - this.yaw; }
   /** siège du conducteur : voiture standard, ou K.seat (camion, moto : le personnage s'assoit exactement où le conducteur 3D sera) */
   _seat(P) { const s = P.K && P.K.seat; return s ? { f: s.f, l: s.l, y: s.y, pose: s.pose } : { f: SEAT_F, l: SEAT_L, y: 0.25, pose: null }; }
-  _free(x, z, y) { const w = this.c.world, g = w.ground(x, z, y); if (g === null || Math.abs(g - y) > 0.9) return null; if (w.solid(x, z) && w.deckAt(x, z, y, 1.6) === null) return null; const kb = w.kerbs; if (kb && kb.big(x, z) && y < 2.6) return null; return g; }
+  _free(x, z, y) { const w = this.c.world, g = w.ground(x, z, y); if (g === null || Math.abs(g - y) > 0.9) return null; if (w.solid(x, z) && w.deckAt(x, z, y, 1.6) === null) return null; const kb = w.kerbs; if (kb && kb.big(x, z) && y - (w.groundBase(x, z) ?? 0) < 2.6) return null; return g; }
   exit() {
     const P = this.c.getPlayer(), T = this.c.getTraffic(); if (!P || !T || !T.peds || !T.peds.length) return false;
     if (Math.abs(P.speed) > 3.5) { this.c.toast('Arrête-toi d\'abord pour descendre', '', 1.6); return false; }
@@ -187,7 +187,7 @@ export class OnFoot {
 
   // ---------------------------------------------------------------- boucle
   _blocked(x, z, y, onDeck) {
-    const w = this.c.world; if (!onDeck && w.solid(x, z) && w.deckAt(x, z, y, 1.6) === null) return true; const kb = w.kerbs; if (kb && !onDeck && y < 2.6 && kb.big(x, z)) return true;
+    const w = this.c.world; if (!onDeck && w.solid(x, z) && w.deckAt(x, z, y, 1.6) === null) return true; const kb = w.kerbs; if (kb && !onDeck && y - (w.groundBase(x, z) ?? 0) < 2.6 && kb.big(x, z)) return true;
     let hit = false; w.forColliders(x, z, 1.2, (cx, cz, cr, y0, y1) => { if (hit || y1 < y + 0.25 || y0 > y + 1.7) return; const dx = cx - x, dz = cz - z; if (dx*dx + dz*dz < (cr + RAD)*(cr + RAD)) hit = true; }); return hit;
   }
   update(dt, e) {

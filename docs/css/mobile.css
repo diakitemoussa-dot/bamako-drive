@@ -77,8 +77,8 @@
   #pause .panel { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:min(560px, calc(100vw - 24px)); max-height:calc(100dvh - 16px); padding:10px 14px; overflow:hidden; align-content:center; }
   #pause .panel > h2 { grid-column:1 / -1; margin:0; font-size:22px; }
   #pause .panel > button, #pause .panel > label { width:100% !important; box-sizing:border-box; margin:0 !important; min-height:44px; font-size:14px; }
-  #pause #resume, #pause #voiceVolRow { grid-column:1 / -1; }
-  #pause #resume { min-height:50px; font-size:17px; } #pause #voiceVolRow { order:3; } #pause #fbPause { order:4; }
+  #pause #resume, #pause #voiceVolRow, #pause #pnjVolRow { grid-column:1 / -1; }
+  #pause #resume { min-height:50px; font-size:17px; } #pause #voiceVolRow { order:3; } #pause #pnjVolRow { order:3; } #pause #fbPause { order:4; }
   #pause #fbPause { grid-column:1 / -1; min-height:38px; }
 }
 /* compteur de vitesse plus discret sur écran bas */

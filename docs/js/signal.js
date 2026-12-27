@@ -15,6 +15,7 @@ export class Signal {
   /** pose les feux sur la carrosserie : 2 devant, 2 derrière (côté gauche = z négatif) */
   attach(car, kind) {
     this.detach(); this.car = car; this.dir = 0; this.on = false;
+    if (car.K.blink) { this._attachBlink(car); this._paint(); return; }   // taxi : on allume les clignotants orange déjà dessinés sur la voiture (pas de bloc rapporté)
     if (car.K.smooth) { this._attachOnBody(car); this._paint(); return; }   // carrosseries New York : feux posés sur la surface
     const g = car.K.detail; g.computeBoundingBox(); const bb = g.boundingBox, y = LAMP_Y[kind] ?? 0.8, hw = Math.max(0.28, bb.max.z - 0.07), w = kind === 'moto' ? 0.07 : 0.2;
     for (const [x, side, rear] of [[bb.max.x - 0.06, -1, 0], [bb.max.x - 0.06, 1, 0], [bb.min.x + 0.06, -1, 1], [bb.min.x + 0.06, 1, 1]]) {
@@ -34,7 +35,9 @@ export class Signal {
       if (Math.abs(x) > 1e8) continue;
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.14), this.matOff); m.position.set(x + (front ? -0.006 : 0.006), y, zt); car.parts.add(m); this.lamps.push({ m, side }); }
   }
-  detach() { for (const l of this.lamps) { l.m.removeFromParent(); l.m.geometry.dispose(); } this.lamps = []; this.dir = 0; this._hud(false); }
+  /** taxi : un double des éléments orange de chaque côté (bloc à côté du phare, rectangle du pare-chocs, bord extérieur du feu arrière), visible seulement quand le clignotant est allumé */
+  _attachBlink(car) { for (const side of [-1, 1]) { const m = new THREE.Mesh(car.K.blink[side], this.matOn); m.visible = false; car.parts.add(m); this.lamps.push({ m, side, blink: true }); } }
+  detach() { for (const l of this.lamps) { l.m.removeFromParent(); if (!l.blink) l.m.geometry.dispose(); } this.lamps = []; this.dir = 0; this._hud(false); }
   toggle(dir) { this.dir = this.dir === dir ? 0 : dir; this.age = 0; this.turned = false; this.straightT = 0; this.t = 0; this.on = false; if (this.dir) this._tick(); this._paint(); }
   cancel() { if (this.dir) this.toggle(this.dir); }
   _tick() { if (this.sound && this.sound.ctx) this.sound.beep(this.on ? 1500 : 1100); }
@@ -47,7 +50,7 @@ export class Signal {
     const on = (this.t*RATE) % 1 < 0.5; if (on !== this.on) { this.on = on; this._tick(); this._paint(); }
   }
   _paint() {
-    for (const l of this.lamps) { const lit = this.dir && l.side === this.dir && this.on; l.m.material = lit ? this.matOn : this.matOff; l.m.scale.setScalar(lit ? 1.35 : 1); }
+    for (const l of this.lamps) { const lit = this.dir && l.side === this.dir && this.on; if (l.blink) { l.m.visible = !!lit; continue; } l.m.material = lit ? this.matOn : this.matOff; l.m.scale.setScalar(lit ? 1.35 : 1); }
     this._hud(this.dir && this.on);
   }
   _hud(blinkOn) {
