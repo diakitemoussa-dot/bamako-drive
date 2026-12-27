@@ -64,7 +64,7 @@ export class Stations {
     this.mLit = mk(m => { m.onBeforeCompile = (s) => { s.uniforms.uLit = this.lit; s.fragmentShader = 'uniform float uLit;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * uLit;'); }; m.customProgramCacheKey = () => 'stationLit'; });
     world.stationCols = this.cols;
     world.onTileLoaded = ((prev) => (k) => { if (prev) prev(k); try { this.onTile(k); } catch (e) { console.warn('stations : dalle', k, e); } })(world.onTileLoaded);
-    this.ready = fetch('data/stations_modeles.json?v=1').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d && d.stations) this._init(d); });   // absent : le jeu reste identique
+    this.ready = fetch('data/stations_modeles.json?v=1').then(r => r.ok ? r.json() : null).catch(() => null).then(async d => { if (!d || !d.stations) return; while (!this.world.man) await new Promise(r => setTimeout(r, 60)); this._init(d); });   // la carte (manifest) peut arriver après ce fichier : on l'attend, sinon tileKey() plante et aucune station n'apparaît   // absent : le jeu reste identique
   }
   _init(d) {
     this.livrees = d.livrees || {}; const man = this.world.man;

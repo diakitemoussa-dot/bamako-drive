@@ -93,8 +93,8 @@ export class Missions {
   _removeDest() { if (this.destRing) { this.scene.remove(this.destRing); this.destRing = null; } }
 
   // ---------- événements du jeu ----------
-  onCrash(v) { if (this.ride) this.ride.hurt(Math.min(25, v*2.2)*(this.vip ? 1.5 : 1), reaction('crash')); }
-  onPedHit() { if (this.ride) this.ride.hurt(40, reaction('ped')); }
+  onCrash(v) { if (this.ride && v > 4) this.ride.hurt(Math.min(12, (v - 3)*1.2)*(this.vip ? 1.5 : 1), reaction('crash')); }   // petit choc (< 4 m/s) ignoré ; gros choc plafonné à 12 points
+  onPedHit() { if (this.ride) this.ride.hurt(25, reaction('ped')); }
   rideDone(ok) { this.spawnT = 6; if (this.onRideDone) this.onRideDone(ok); }
 
   // ---------- boucle ----------

@@ -26,7 +26,7 @@ export class TaxiRide {
     const t = planTrip(this.E, this.p, 700, 3600, 500); if (!t) return false;
     this.dest = t.dest; this.route = t.route; this.routeI = 0; this.fair = fairPrice(t.route.len*(this.E.vip ? 1.4 : 1)); return true;
   }
-  hurt(n, why) { if (this.phase !== 'drive') return; this.client.patience = Math.max(0, this.client.patience - n); if (why) { this.E.toast(why, 'bad', 1.6); say(this.client.name, why); } }
+  hurt(n, why) { if (this.phase !== 'drive') return; this._calm = 0; this.client.patience = Math.max(0, this.client.patience - n); if (why) { this.E.toast(why, 'bad', 1.6); say(this.client.name, why); } }
 
   /** le client s'assoit dans l'habitacle (visible en vue cabine) : à côté du chauffeur, ou à l'arrière pour un client pressé (vip) ; sans place (cockpit absent), il disparaît comme avant */
   _sit() { const c = this.E.cab; this.seat = c && c.board(this.fig, this.E.vip ? ['rear', 'front'] : ['front', 'rear']); if (!this.seat) this.fig.root.visible = false; }
@@ -101,8 +101,9 @@ export class TaxiRide {
   // ---------- trajet ----------
   _drive(dt, ex) {
     const E = this.E, p = this.p, c = this.client; this.driveT += dt;
-    if (ex.limit != null && ex.kmh > ex.limit + 14) { this.hurt(2.2*dt); this.speedT = (this.speedT || 0) - dt; if (this.speedT <= 0) { this.speedT = 6; { const l = reaction('fast'); E.toast(l, 'bad', 1.6); say(this.client.name, l); } } }
-    if (this.driveT > 45 + this.route.len/8) this.hurt(1*dt);        // course trop longue : le client s'impatiente
+    if (ex.limit != null && ex.kmh > ex.limit + 25) { this.hurt(0.8*dt); this.speedT = (this.speedT || 0) - dt; if (this.speedT <= 0) { this.speedT = 6; { const l = reaction('fast'); E.toast(l, 'bad', 1.6); say(this.client.name, l); } } }
+    if (this.driveT > 70 + this.route.len/6) this.hurt(0.3*dt);        // course vraiment trop longue : le client s'impatiente doucement
+    this._calm = (this._calm || 0) + dt; if (this._calm > 6 && c.patience < 100) c.patience = Math.min(100, c.patience + 0.6*dt);   // conduite calme : il se détend peu à peu
     const f = follow(E, this, p, dt), dd = f.dd;
     E.ui.setGuide(this.dest.name, distTxt(dd), f.rel, 'dest'); E.ui.setPatience(c.patience, fmt(this.price));
     if (c.patience <= 0) { this.phase = 'angry'; this.angry = true; E.ui.say(c.name, 'J\'en ai marre ! Arrête-toi, je descends !'); return false; }

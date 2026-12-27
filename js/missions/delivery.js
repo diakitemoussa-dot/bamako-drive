@@ -36,7 +36,7 @@ export class Delivery {
   }
   _drive(dt, ex) {
     const E = this.E, p = this.p; this.driveT += dt;
-    if (ex.limit != null && ex.kmh > ex.limit + 14) this.hurt(1.6*dt);
+    if (ex.limit != null && ex.kmh > ex.limit + 25) this.hurt(0.8*dt);
     const f = follow(E, this, p, dt), left = this.deadline - this.driveT, mm = Math.max(0, Math.ceil(left)), clock = Math.floor(mm/60) + ':' + String(mm % 60).padStart(2, '0');
     E.ui.setGuide(this.dest.name, distTxt(f.dd), f.rel, 'dest');
     E.ui.setPatience(this.integrity, (left >= 0 ? '⏱ ' + clock : '⏱ en retard') + ' · ' + fmt(this._potential()), this.job.icon);
