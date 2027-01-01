@@ -1,0 +1,47 @@
+{
+  "_note": "Carnet de Bamako (js/decouverte.js). Positions x/z en mètres dans le repère du jeu (x = est, z = sud), prises sur les modèles 3D de data/landmarks.glb. Le texte d'une fiche ne s'affiche en jeu que si statut = \"valide\" (sinon seulement avec ?brouillon). Textes repris du document Notion « Bamako Drive — Documents & diagnostics » : à faire relire avant de passer un statut à \"valide\". texte_bm : traduction bambara par un locuteur natif, à venir.",
+  "monuments": [
+    {
+      "id": "independance", "modele": "Monument_Independance", "nom": "Monument de l'Indépendance", "theme": "Nation",
+      "x": -183, "z": 212, "rayon": 45,
+      "texte": "Inauguré le 22 septembre 1995, pour les 35 ans de l'indépendance, ce monument célèbre la liberté et la souveraineté retrouvées du Mali. Sa forme s'inspire de l'architecture soudano-sahélienne. À sa base, des tablettes portent les noms d'acteurs de la lutte pour l'indépendance.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive ; Mali Tourisme", "statut": "brouillon"
+    },
+    {
+      "id": "paix", "modele": "LM_Monument_Paix", "nom": "Monument de la Paix", "theme": "Nation",
+      "x": -844, "z": 852, "rayon": 45,
+      "texte": "Inauguré le 21 novembre 1996, il marque la fin du conflit du nord du Mali dans les années 1990. Deux colonnes se terminent par des mains qui portent le globe terrestre, surmonté d'une colombe : la paix est une responsabilité commune.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive", "statut": "brouillon"
+    },
+    {
+      "id": "memorial_keita", "modele": null, "nom": "Mémorial Modibo Keïta", "theme": "Nation",
+      "x": -662, "z": 911, "rayon": 55,
+      "texte": "Inauguré le 6 juin 1999, le mémorial rend hommage à Modibo Keïta, premier président du Mali et figure de la lutte pour l'indépendance. Son architecture s'inspire d'un idéogramme dogon.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive ; K. Lacroix, 2018", "statut": "brouillon"
+    },
+    {
+      "id": "martyrs", "modele": "Monument_Martyrs", "nom": "Monument aux Martyrs", "theme": "Démocratie",
+      "x": 852, "z": 345, "rayon": 45,
+      "texte": "Inauguré le 29 mars 1995, il commémore les victimes de la révolution de mars 1991, qui a ouvert la voie au multipartisme. Une femme à genoux pleure son enfant : la démocratie au Mali a coûté des vies.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive", "statut": "brouillon"
+    },
+    {
+      "id": "liberte", "modele": "LM_Monument_Liberte", "nom": "Monument aux Héros de l'Armée noire", "theme": "Mémoire coloniale",
+      "x": 178, "z": -809, "rayon": 40,
+      "texte": "Érigé en 1924 sur l'actuelle Place de la Liberté, il rend hommage aux soldats africains mobilisés par l'armée française pendant la Première Guerre mondiale. Il se lit dans son contexte colonial : il montre aussi comment la puissance coloniale construisait leur mémoire.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive ; histoire-et-memoire51.fr", "statut": "brouillon"
+    },
+    {
+      "id": "alqoods", "modele": "LM_Monument_AlQuds", "nom": "Place Al Qoods", "theme": "Solidarité",
+      "x": 1106, "z": -1318, "rayon": 40,
+      "texte": "« Al-Qods » est le nom arabe de Jérusalem, ville importante pour les traditions juive, chrétienne et musulmane. La place inscrit ce nom dans l'espace public de Bamako.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive", "statut": "brouillon"
+    },
+    {
+      "id": "musee", "modele": "Musee_National", "nom": "Musée national du Mali", "theme": "Savoir",
+      "x": 363, "z": -2167, "rayon": 70,
+      "texte": "Né du Musée soudanais inauguré en 1953, il devient Musée national après l'indépendance. Il conserve et présente le patrimoine du Mali : objets archéologiques, sculptures, textiles, instruments de musique.",
+      "texte_bm": null, "source": "Document Notion Bamako Drive", "statut": "brouillon"
+    }
+  ]
+}

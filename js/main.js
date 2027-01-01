@@ -31,7 +31,9 @@ import { loadVoices, getVolume, setVolume } from './voixbm.js';
 import { sweepDepth, trimUploads } from './shadow_perf.js';   // matériaux de profondeur par famille d'objets (moins de CPU dans la passe d'ombres)
 import { WrongWay } from './wrongway.js';   // avertissement « Sens interdit » (contresens d'une rue à sens unique / d'un rond-point)
 import { FLAT, flatRenderer, flatFrame } from './style_flat.js';   // style flat (js/style_flat.js) : ?style=flat pour l'activer ; par défaut le rendu reste le cartoon (= ?style=classic)
-import { Meteo } from './meteo.js';   // météo : nuages, pluie, vent, poussière, brouillard, orage (js/meteo.js) ; « dégagé » par défaut = rendu inchangé
+import { Meteo } from './meteo.js';
+import { Decouverte } from './decouverte.js';
+import { Cinematique } from './cinematique.js';   // tour de caméra autour d'un monument découvert (jeu en pause, ville animée)   // Carnet de Bamako : découverte libre des monuments (data/monuments.json)   // météo : nuages, pluie, vent, poussière, brouillard, orage (js/meteo.js) ; « dégagé » par défaut = rendu inchangé
 
 const $ = id => document.getElementById(id);
 const wrongWay = new WrongWay();
@@ -43,7 +45,7 @@ const LANDMARKS = [...PLACES, { name: 'Palais de la Culture', x: 1315, z: 1636 }
 { const busy = new Set(['Grand Marché', 'Grande Mosquée', 'Cathédrale', 'Gare de Bamako', 'CHU Gabriel Touré']); let k = 0;
   for (const l of LANDMARKS) { if (busy.has(l.name) || k >= shared.uKeep.value.length) continue; shared.uKeep.value[k++].set(l.x, l.z, 220); } }
 const sel = { car: 'taxi', ci: 0, place: 0, time: 'reel', traffic: 0.7, quality: 'auto' };
-let heroUI = null, garage = null;
+let heroUI = null, garage = null, decouverte = null, cine = null, cineBack = null;
 const state = { running: false, paused: false, cam: 0, lights: null, hornT: 0, score: 100, toast: 0, ready: false, flying: false };
 
 // ---------------- renderer / scene ----------------
@@ -172,6 +174,7 @@ function drawMap() {
   const zoom = 1.4/ (1 + Math.min(player.speed, 40)*0.01); g.translate(R, R*1.25); g.rotate(-player.yaw - Math.PI/2); g.scale(zoom, zoom); g.drawImage(graph.mapCanvas, -(player.x - x0)/sc, -(player.z - z0)/sc);
   if (traffic) { g.fillStyle = 'rgba(248,243,234,.85)'; for (const p of traffic.nearPositions(260)) g.fillRect((p[0] - player.x)/sc - 1, (p[1] - player.z)/sc - 1, 2.2, 2.2); }
   if (missions) missions.drawMini(g, sc);
+  if (decouverte) decouverte.drawMini(g, sc, player.x, player.z, player.yaw);
   g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.moveTo(R, R*1.25 - 13); g.lineTo(R + 9, R*1.25 + 10); g.lineTo(R, R*1.25 + 5); g.lineTo(R - 9, R*1.25 + 10); g.closePath(); g.fillStyle = '#F9D58B'; g.fill(); g.strokeStyle = '#55415D'; g.lineWidth = 3; g.stroke(); g.restore();
 }
 
@@ -210,6 +213,7 @@ function drawBigMap() {
   // other vehicles
   if (traffic && BM.z > 0.12) { g.fillStyle = 'rgba(248,243,234,.8)'; for (const p of traffic.nearPositions(700)) { const [sx, sy] = S(p[0], p[1]); g.fillRect(sx - d, sy - d, 2*d, 2*d); } }
   if (missions) missions.drawBig(g, S, d);
+  if (decouverte) decouverte.drawBig(g, S, d);
   // me
   const [px, py] = S(player.x, player.z); g.save(); g.translate(px, py); g.rotate(player.yaw + Math.PI/2); g.fillStyle = '#F9D58B'; g.strokeStyle = '#55415D'; g.lineWidth = 3*d; g.beginPath(); g.moveTo(0, -13*d); g.lineTo(9*d, 10*d); g.lineTo(0, 5*d); g.lineTo(-9*d, 10*d); g.closePath(); g.fill(); g.stroke(); g.restore();
   g.fillStyle = 'rgba(85,65,93,.9)'; g.font = `700 ${Math.round(11*d)}px Lato, sans-serif`; g.fillStyle = '#F8F3EA'; g.textAlign = 'left';
@@ -239,8 +243,8 @@ async function begin() {
   if (sel.time === 'auto') { atmo.hours = 9.5; atmo.auto = true; } else if (sel.time === 'reel') { atmo.hours = bamakoHours(); atmo.auto = false; } else { atmo.setPreset(sel.time); }
   atmo.update(0, new THREE.Vector3(sp.x, g, sp.z)); state.lights = null; state.score = 100; $('scoreVal').textContent = 100;
   if (traffic) traffic.start(sp, sel.traffic, player);
-  if (!missions) missions = new Missions({ scene, world, graph, landmarks: LANDMARKS, toast, camera }); missions.attach(player, sel.car); missions.onRideDone = ok => { if (ok) missionDone(); }; if (!police) police = new Police({ scene, world, graph, models, sound, toast }); police.reset(); police.hush(false); if (ambience) ambience.hush(false); if (!signal) signal = new Signal(sound); signal.attach(player.car, sel.car);
-  if (new URLSearchParams(location.search).has('debug')) window.__bd = { get hawkers() { return hawkers; }, input, missions, player, state, graph, world, traffic, camera, scene, facades, streetProps, reflections, get solarLamps() { return solarLamps; }, get bornes() { return bornes; }, get foot() { return foot; }, get roadGen() { return roadGen; }, get parking() { return parking; }, get atmo() { return atmo; } };
+  if (!missions) missions = new Missions({ scene, world, graph, landmarks: LANDMARKS, toast, camera }); missions.attach(player, sel.car); missions.onRideDone = ok => { if (ok) missionDone(); }; if (!decouverte) decouverte = new Decouverte({ toast, getCash: () => missions && missions.ui, getAudio: () => sound.ctx, cinema: startCine }); if (!police) police = new Police({ scene, world, graph, models, sound, toast }); police.reset(); police.hush(false); if (ambience) ambience.hush(false); if (!signal) signal = new Signal(sound); signal.attach(player.car, sel.car);
+  if (new URLSearchParams(location.search).has('debug')) window.__bd = { get hawkers() { return hawkers; }, input, missions, player, state, graph, world, traffic, camera, scene, facades, streetProps, reflections, get solarLamps() { return solarLamps; }, get bornes() { return bornes; }, get foot() { return foot; }, get roadGen() { return roadGen; }, get parking() { return parking; }, get atmo() { return atmo; }, get decouverte() { return decouverte; }, get cine() { return cine; } };
   $('menu').classList.add('hidden'); $('backGame').classList.add('hidden'); $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); state.running = true; state.paused = false; input.takeEdges(); checkOrientation(); input.calibrateTilt(); sound.setVehicle(sel.car); sound.start(); toast('Bonne route !', 'good', 2.5);
 }
 /** téléphone : écran dégagé — les boutons secondaires sont rangés derrière « ⋯ » ; seuls le klaxon et le frein à main restent à l'écran (les éléments sont déplacés, leurs actions sont inchangées) */
@@ -284,7 +288,7 @@ function setupEntryFullscreen() {   // dès le premier toucher (le navigateur ex
   if (ios && !seen) { const t = document.createElement('div'); t.id = 'iosTip'; t.innerHTML = '<span>Pour jouer en plein écran : touche <b>Partager</b> puis <b>Sur l\u2019écran d\u2019accueil</b>, et lance le jeu depuis cette icône.</span><button aria-label="Fermer">\u2715</button>'; t.querySelector('button').onclick = () => { t.remove(); try { localStorage.setItem('bd_ios_tip', '1'); } catch (e) {} }; document.body.appendChild(t); }
 }
 function pause(on) { if (!state.running) return; pauseSpeech(on); if (police) police.hush(on); if (ambience) ambience.hush(on); if (BM.open) closeMap(); state.paused = on; if (foot) foot.suspend(on); if (!on) input.takeEdges(); $('pause').classList.toggle('hidden', !on); if (on) { sound.horn(false); input.keys.clear(); const T = input.touch; T.gas = T.brake = 0; T.hand = false; T.steer = 0; T.active = false; input.ptr.clear(); } }
-function toMenu() { pause(false); stopSpeech(); if (police) police.hush(true); if (ambience) ambience.hush(true); if (missions) missions.ui.card.style.visibility = 'hidden'; state.running = false; if (foot) foot.suspend(true); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('menu').classList.remove('hidden'); showViewNow('home'); if (player) $('backGame').classList.remove('hidden'); sound.horn(false); sessionEnded(); }
+function toMenu() { pause(false); stopSpeech(); if (police) police.hush(true); if (ambience) ambience.hush(true); if (missions) missions.ui.card.style.visibility = 'hidden'; if (decouverte) decouverte.hideCard(); if (cine && cine.on) { cine.abort(); if (decouverte) { decouverte._cineStop = null; decouverte.hideCard(); } } state.running = false; if (foot) foot.suspend(true); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('menu').classList.remove('hidden'); showViewNow('home'); if (player) $('backGame').classList.remove('hidden'); sound.horn(false); sessionEnded(); }
 function backToGame() { if (!player) return; if (police) police.hush(false); if (ambience) ambience.hush(false); if (missions) missions.ui.card.style.visibility = ''; showViewNow('home'); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); state.running = true; state.paused = false; if (foot) foot.suspend(false); input.takeEdges(); checkOrientation(); }
 
 // ---------------- parcours : accueil → garage → moment → départ ----------------
@@ -443,10 +447,11 @@ let last = performance.now(), fpsT = 0, depthT = 0;
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min((now - last)/1000, 0.06); last = now; if (!world) return; if (garage && garage.on) garage.frame(dt); if (heroUI && heroUI.on) heroUI.frame(dt);
   shared.uTime.value = now/1000;
-  if (state.running && !state.paused) {
+  if (state.running && !state.paused && cine && cine.on) { cineFrame(dt);
+  } else if (state.running && !state.paused) {
     const e = input.takeEdges(); if (e.pause) pause(true); if (e.cam) state.cam = (state.cam + 1) % 3; if (e.lights) { state.lights = state.lights === null ? !(lightK() > 0.35) : !state.lights; toast(state.lights ? 'Phares allumés' : 'Phares éteints', '', 1.2); } if (e.reset) { const sp = startPosNear(); player.reset(sp.x, sp.z, sp.yaw); toast('Remis sur la route', '', 1.4); } if (e.time) { const order = ['jour', 'soir', 'nuit']; const cur = atmo.elev > 0.2 ? 0 : atmo.elev > -0.08 ? 1 : 2; atmo.setPreset(order[(cur + 1) % 3]); toast('Moment : ' + order[(cur + 1) % 3], '', 1.4); }
     if (signal) { if (e.sigL) signal.toggle(-1); if (e.sigR) signal.toggle(1); }
-    if (!foot && traffic && player) foot = new OnFoot({ world, input, getPlayer: () => player, getTraffic: () => traffic, getAtmo: () => atmo, getScene: () => scene, getHawkers: () => hawkers, toast }); if (foot && !foot.on) foot.carHud(player); if (foot && !foot.on && e.use && !state.paused) { foot.use(); e.use = false; } let inp = input.poll(dt); curInp = inp; if (foot && foot.on) { foot.update(dt, e); inp = foot.idleInput(inp); } const FF = foot && foot.on ? foot : player, fx = FF.x, fz = FF.z; if (signal) signal.update(dt, inp.steer, player.speed); if (missions) missions.update(dt, inp, { kmh: Math.round(player.speed*3.6), limit: curLimit }); player.world.night = lightK(); player.update(dt, inp, traffic); if (police) police.update(dt, player, traffic); world.update(fx, fz); if (roadField) { shared.uRD.value = prof.peds <= 150 ? 0 : 1; roadField.update(dt, fx, fz); } if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz); player.hornT = inp.horn ? 1 : 0;
+    if (!foot && traffic && player) foot = new OnFoot({ world, input, getPlayer: () => player, getTraffic: () => traffic, getAtmo: () => atmo, getScene: () => scene, getHawkers: () => hawkers, toast }); if (foot && !foot.on) foot.carHud(player); if (foot && !foot.on && e.use && !state.paused) { foot.use(); e.use = false; } let inp = input.poll(dt); curInp = inp; if (foot && foot.on) { foot.update(dt, e); inp = foot.idleInput(inp); } const FF = foot && foot.on ? foot : player, fx = FF.x, fz = FF.z; if (signal) signal.update(dt, inp.steer, player.speed); if (missions) missions.update(dt, inp, { kmh: Math.round(player.speed*3.6), limit: curLimit }); if (decouverte) decouverte.update(dt, fx, fz, player.speed, !!(foot && foot.on)); player.world.night = lightK(); player.update(dt, inp, traffic); if (police) police.update(dt, player, traffic); world.update(fx, fz); if (roadField) { shared.uRD.value = prof.peds <= 150 ? 0 : 1; roadField.update(dt, fx, fz); } if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz); player.hornT = inp.horn ? 1 : 0;
     const horn = !(foot && foot.on) && (e.horn || input.keys.has('KeyH')); sound.horn(horn); if (horn) state.honk = 1;
     atmo.update(dt, camera.position.lengthSq() ? camera.position : player.car.root.position); flatFrame(atmo, scene, dt); updateNightLights(dt); updateCamera(dt); if (traffic) traffic.update(dt, lightK(), camera); if (parking) parking.update(fx, fz); if (bornes) bornes.update(dt, fx, fz); if (hawkers) hawkers.update(dt, player); if (roadGen) roadGen.update(dt, fx, fz); if (foot) foot.bubbles(dt, camera); if (!ambience && sound.ctx) { ambience = new CityAmbience(sound); try { pnjSons = new PnjSons(sound, ambience, { getTraffic: () => traffic, getHawkers: () => hawkers, getPlayer: () => player, getFoot: () => foot, getCamera: () => camera, getMeteo: () => meteo, getAtmo: () => atmo }, prof); } catch (e) { console.warn('sons des PNJ :', e); pnjSons = null; } } if (ambience && traffic) { ambience.update(dt, player, traffic.agents); if (pnjSons) pnjSons.update(dt); } updateHud(dt);
     sound.update(player.speed, player.rpm, inp.throttle, player.drift, atmo.night); atmo.shadowR = prof.shadowR; shadowAt(foot && foot.on ? foot.pos : player.car.root.position);
@@ -463,6 +468,32 @@ function frame(now) {
   if (toon) { try { toon.render(scene, camera, state.running && player ? Math.abs(player.speed) : 0, atmo ? Math.min(1, atmo.night || 0) : 0, dt); } catch (e) { console.warn('style dessin animé : erreur, on le reconstruit', e); toon = null; renderer.setRenderTarget(null); renderer.render(scene, camera); if ((window._toonFail = (window._toonFail || 0) + 1) <= 5) import('./toon.js').then(m => { toon = new m.Toon(renderer, prof.antialias ? 4 : 0); }).catch(err => console.warn('toon indisponible', err)); } } else renderer.render(scene, camera);   // style dessin animé : js/toon.js
   if (prof.shadows && (depthT -= dt) <= 0) { depthT = 1; sweepDepth(scene); }
   fpsT += dt; const f = dyn.tick(dt); if (f) state.fps = f; if (f && new URLSearchParams(location.search).has('fps')) { $('fps').classList.remove('hidden'); $('fps').textContent = Math.round(f) + ' fps · x' + dyn.cur.toFixed(2) + ' · tiles ' + world.tiles.size + (traffic ? ' · ai ' + traffic.count : ''); }
+}
+// ---------------- cinématique de découverte (js/cinematique.js) ----------------
+/** appelé par Decouverte quand un monument est découvert : fige le jeu et lance le tour de caméra ; renvoie false si impossible */
+function startCine(m, done) {
+  if (!player || !camera || !world || BM.open) return false;
+  if (!cine) cine = new Cinematique({ camera, scene, world });
+  const look = new THREE.Vector3(); camera.getWorldDirection(look); look.multiplyScalar(20).add(camera.position);
+  cineBack = { pos: camera.position.clone(), look };
+  player.reset(player.x, player.z, player.yaw, player.y); sound.horn(false); if (foot) foot.suspend(true);   // la voiture s'arrête net : on repart à l'arrêt après la balade
+  $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
+  cine.start(m, camera.position, look, () => {
+    $('hud').classList.remove('hidden'); if (input.isTouch) $('touch').classList.remove('hidden'); if (foot) foot.suspend(false); input.takeEdges();
+    camPos.copy(camera.position); camLook.copy(cineBack.look); done();
+  });
+  return () => { if (cine) cine.stop(); };   // appelé quand le joueur touche OK sur la fiche
+}
+/** pendant la cinématique : le jeu est en pause (voiture, missions, police, à pied), la ville continue de vivre */
+function cineFrame(dt) {
+  input.takeEdges(); const fx = player.x, fz = player.z, c = camera.position;
+  world.update(fx, fz); if (roadField) roadField.update(dt, fx, fz); if (facades) facades.update(dt, fx, fz, scene); if (streetProps) streetProps.update(dt, fx, fz); if (solarLamps) solarLamps.update(dt, fx, fz);
+  atmo.update(dt, c); flatFrame(atmo, scene, dt); updateNightLights(dt);
+  if (traffic) traffic.update(dt, lightK(), camera); if (parking) parking.update(fx, fz); if (bornes) bornes.update(dt, fx, fz); if (hawkers) hawkers.update(dt, player); if (roadGen) roadGen.update(dt, fx, fz);
+  if (ambience && traffic) { ambience.update(dt, player, traffic.agents); if (pnjSons) pnjSons.update(dt); }
+  sound.update(0, 0, 0, 0, atmo.night);
+  cine.update(dt, cineBack);
+  atmo.shadowR = prof.shadowR; shadowAt(cine.on ? cine.center : player.car.root.position);
 }
 function startPosNear() { const nEj = e => !e.spotBad && !e.noCar;   /* pas sur une arête « niveau 0 » qui finit sur un pont / une rampe : à hauteur du sol on tomberait dans la tranchée sous le tablier (culée, échangeur) */
   const n = graph.nearest(player.x, player.z, 80, e => e.level === 0 && e.rank >= 1 && !e.bridge && nEj(e)) || graph.nearest(player.x, player.z, 400, e => e.level === 0 && !e.bridge && nEj(e)); const e = n.edge, i = Math.min(Math.max(n.i, 2), e.n - 3); return { x: graph.px(e, i), z: graph.pz(e, i), yaw: graph.heading(e, i) }; }
